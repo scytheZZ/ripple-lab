@@ -1,30 +1,70 @@
 // Senados (2026), Phys. Educ. 61 055049. Coordinates increase upward.
 const N=420, DX=24/(N-1), DT=.3*DX, LAST=Math.round(10/DT);
-const names=['圆形','不规则形','三瓣形','细长椭圆','五角星形','三个相邻波峰','手绘轮廓'];
+const HEART=1, URCHIN=5, DRAWN=6;
+const names=['圆形','心形','三瓣形','细长椭圆','五角星形','海胆形','手绘轮廓'];
+const DRAW_RADIUS=2.4, MAX_DRAW_POINTS=16000;
 const coord=i=>-12+i*DX;
 const damping=new Float64Array(N*N);
 for(let j=0;j<N;j++) for(let i=0;i<N;i++){
   const s=Math.max(0,(Math.max(Math.abs(coord(i)),Math.abs(coord(j)))-10)/2);
   damping[j*N+i]=1.5*DT*s*s;
 }
-function inside(x,y,points){
-  let hit=false;
+const heart=Array.from({length:192},(_,i)=>{
+  const a=i*2*Math.PI/192;
+  return [.09375*16*Math.sin(a)**3,
+    .09375*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)+2.5)];
+});
+const spineCount=20;
+const urchin=Array.from({length:spineCount},(_,i)=>{
+  const a=i*2*Math.PI/spineCount;
+  const tip=1.58+.17*Math.cos(7*a)+.10*Math.sin(3*a);
+  return [[a-.11,.92],[a,tip],[a+.11,.92]].map(([angle,r])=>
+    [r*Math.cos(angle),r*Math.sin(angle)]);
+}).flat();
+
+function outlineField(points){
+  if(points.length<3)throw Error('请画出有面积的轮廓。');
+  const field=new Float64Array(N*N);
+  const samples=8, sub=DX/samples, origin=coord(0)-DX/2;
+  const edges=[];
+  let bottom=Infinity,top=-Infinity;
   for(let i=0,j=points.length-1;i<points.length;j=i++){
-    const [a,b]=points[i],[c,d]=points[j];
-    if((b>y)!==(d>y) && x<(c-a)*(y-b)/(d-b)+a) hit=!hit;
+    const [x0,y0]=points[j],[x1,y1]=points[i];
+    if(y0===y1)continue;
+    edges.push({x0,y0,slope:(x1-x0)/(y1-y0),min:Math.min(y0,y1),max:Math.max(y0,y1)});
+    bottom=Math.min(bottom,y0,y1);
+    top=Math.max(top,y0,y1);
   }
-  return hit;
+  const subIndex=x=>Math.ceil((x-origin)/sub-.5);
+  // Sample each row of subpixels with the even-odd fill rule used by the editor.
+  for(let row=Math.max(0,subIndex(bottom));row<Math.min(N*samples,subIndex(top));row++){
+    const y=origin+(row+.5)*sub, crossings=[];
+    for(const edge of edges){
+      if(y>=edge.min && y<edge.max)crossings.push(edge.x0+(y-edge.y0)*edge.slope);
+    }
+    crossings.sort((a,b)=>a-b);
+    const offset=Math.floor(row/samples)*N;
+    for(let i=0;i+1<crossings.length;i+=2){
+      const end=Math.min(N*samples,subIndex(crossings[i+1]));
+      for(let col=Math.max(0,subIndex(crossings[i]));col<end;col++){
+        field[offset+Math.floor(col/samples)]+=1/(samples*samples);
+      }
+    }
+  }
+  if(!field.some(value=>value>0))throw Error('轮廓太小，请画大一些。');
+  return field;
 }
 function initial(id,points=[]){
+  if(id===HEART)return outlineField(heart);
+  if(id===URCHIN)return outlineField(urchin);
+  if(id===DRAWN)return outlineField(points);
   const field=new Float64Array(N*N), angle=25*Math.PI/180;
-  const peak=(x,y)=>Math.exp(-(x**4+y**4));
   let max=0;
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){
     const x=coord(i),y=coord(j),r=Math.hypot(x,y),a=Math.atan2(y,x);
     let z;
     switch(id){
       case 0: z=Math.exp(-((r/1.2)**4));break;
-      case 1: z=Math.exp(-((r/(1.2*(1+.3*Math.cos(2*a)+.2*Math.sin(3*a))))**4))-.4*Math.exp(-(((x-.6)/.5)**2+((y+.4)/.4)**2));break;
       case 2: z=Math.exp(-((r/(1.2*(1+.3*Math.cos(3*a))))**6));break;
       case 3:{
         const u=(x*Math.cos(angle)+y*Math.sin(angle))/(1.7*1.2);
@@ -32,21 +72,9 @@ function initial(id,points=[]){
         z=Math.exp(-((u*u+v*v)**2));break;
       }
       case 4: z=Math.exp(-((r/(1.2*(1+.32*Math.cos(5*a))))**6));break;
-      case 5: z=peak((x+.7)/.6,(y+.05)/.6)+.85*peak((x-.55)/.55,(y-.35)/.55)+.70*peak((x-.05)/.5,(y+.65)/.5);break;
-      case 6: z= Math.abs(x)<=2.5 && Math.abs(y)<=2.5 && inside(x,y,points)?1:0;break;
       default: throw Error('未知初始形状');
     }
     field[j*N+i]=z; max=Math.max(max,Math.abs(z));
-  }
-  if(!max) throw Error('轮廓太小，请画大一些。');
-  if(id===6){
-    // A repeated binomial filter gives the mask a smooth, finite-width edge.
-    const tmp=new Float64Array(N*N);
-    for(let pass=0;pass<12;pass++){
-      for(let k=N;k<field.length-N;k++) tmp[k]=(field[k-1]+2*field[k]+field[k+1])/4;
-      for(let k=N;k<field.length-N;k++) field[k]=(tmp[k-N]+2*tmp[k]+tmp[k+N])/4;
-    }
-    max=field.reduce((a,b)=>Math.max(a,b),0);
   }
   for(let k=0;k<field.length;k++) field[k]/=max;
   return field;

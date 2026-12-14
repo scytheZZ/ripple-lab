@@ -92,52 +92,78 @@ async function exportVideo(){
 }
 function guard(fn){return (...args)=>{if(!busy)return fn(...args);};}
 $('shape').innerHTML=names.map((s,k)=>'<option value="'+k+'">'+s+'</option>').join('');
-$('shape').onchange=guard(e=>{const id=Number(e.target.value);if(id===6){e.target.value=spec.id;openEditor();return;}stop();spec={id,points:[]};buildWave();render(0);});
+$('shape').onchange=guard(e=>{const id=Number(e.target.value);if(id===DRAWN){e.target.value=spec.id;openEditor();return;}stop();spec={id,points:[]};buildWave();render(0);});
 $('draw').onclick=guard(openEditor);
 for(const id of ['style','aspect'])$(id).onchange=guard(()=>{refreshLook();render(current);});
 buildWave();
-let points=[],drawing=false,ready=false;
+const pad=$('pad');
+let points=[],activePointer=null,ready=false,tooManyPoints=false;
 function padPaint(){
-  const g=$('pad').getContext('2d');g.fillStyle='#102d30';g.fillRect(0,0,360,360);g.strokeStyle='#395554';
+  const g=pad.getContext('2d'),scale=pad.width/(2*DRAW_RADIUS);
+  g.fillStyle='#102d30';g.fillRect(0,0,360,360);g.strokeStyle='#395554';g.lineWidth=1;
   g.beginPath();g.moveTo(180,0);g.lineTo(180,360);g.moveTo(0,180);g.lineTo(360,180);g.stroke();
-  if(!points.length)return;g.beginPath();points.forEach(([x,y],i)=>g[i?'lineTo':'moveTo']((x+2.4)*75,(2.4-y)*75));
-  if(!drawing){g.closePath();g.fillStyle='#519b82';g.fill();}g.strokeStyle='#9ee6bc';g.lineWidth=2;g.stroke();
+  if(!points.length)return;
+  g.beginPath();points.forEach(([x,y],i)=>g[i?'lineTo':'moveTo']((x+DRAW_RADIUS)*scale,(DRAW_RADIUS-y)*scale));
+  if(activePointer===null){g.closePath();g.fillStyle='#519b82';g.fill('evenodd');}
+  g.strokeStyle='#9ee6bc';g.lineWidth=2;g.stroke();
 }
-function clearPad(){points=[];ready=false;drawing=false;$('apply').disabled=true;$('hint').textContent='在中央画一个轮廓，松手后自动闭合。';padPaint();}
+function clearPad(){points=[];ready=false;activePointer=null;tooManyPoints=false;$('apply').disabled=true;$('hint').textContent='在中央画一个轮廓，松手后自动闭合。';padPaint();}
 function openEditor(){stop();clearPad();$('editor').showModal();}
-function addPoint(e){
-  const rect=$('pad').getBoundingClientRect();
-  const clamp=z=>Math.max(-2.4,Math.min(2.4,z));
-  const p=[clamp((e.clientX-rect.left)/rect.width*4.8-2.4),clamp(2.4-(e.clientY-rect.top)/rect.height*4.8)];
-  const last=points.at(-1);if(points.length<1000 && (!last||Math.hypot(last[0]-p[0],last[1]-p[1])>.025))points.push(p);
+function addPoints(e){
+  const rect=pad.getBoundingClientRect(),span=2*DRAW_RADIUS;
+  const clamp=z=>Math.max(-DRAW_RADIUS,Math.min(DRAW_RADIUS,z));
+  for(const sample of [...(e.getCoalescedEvents?.()??[]),e]){
+    const x=clamp((sample.clientX-rect.left)/rect.width*span-DRAW_RADIUS);
+    const y=clamp(DRAW_RADIUS-(sample.clientY-rect.top)/rect.height*span);
+    const last=points.at(-1);
+    if(last && last[0]===x && last[1]===y)continue;
+    if(points.length===MAX_DRAW_POINTS){tooManyPoints=true;return;}
+    points.push([x,y]);
+  }
 }
-$('pad').onpointerdown=e=>{clearPad();drawing=true;$('pad').setPointerCapture(e.pointerId);addPoint(e);padPaint();};
-$('pad').onpointermove=e=>{if(drawing){addPoint(e);padPaint();}};
-$('pad').onpointercancel=clearPad;
-$('pad').onpointerup=e=>{
-  if(!drawing)return;addPoint(e);drawing=false;padPaint();
-  try{const temp=canvas(N);fieldImage(initial(6,points),temp);$('pad').getContext('2d').drawImage(temp,168,168,84,84,0,0,360,360);
-    ready=true;$('hint').textContent='平滑后的初始位移预览，可应用或重画。';
+pad.onpointerdown=e=>{
+  if(activePointer!==null||e.button!==0)return;
+  clearPad();activePointer=e.pointerId;pad.setPointerCapture(e.pointerId);addPoints(e);padPaint();
+};
+pad.onpointermove=e=>{if(e.pointerId===activePointer){addPoints(e);padPaint();}};
+pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===activePointer)clearPad();};
+pad.onpointerup=e=>{
+  if(e.pointerId!==activePointer)return;
+  addPoints(e);activePointer=null;padPaint();
+  try{
+    if(tooManyPoints)throw Error('笔迹太长，请重画一个较短的轮廓。');
+    const temp=canvas(N),span=2*DRAW_RADIUS/DX,start=(N-span)/2;
+    fieldImage(initial(DRAWN,points),temp);
+    pad.getContext('2d').drawImage(temp,start,start,span,span,0,0,pad.width,pad.height);
+    ready=true;$('hint').textContent='模拟在 t* = 0 的轮廓预览，可应用或重画。';
   }catch(err){$('hint').textContent=err.message;}
   $('apply').disabled=!ready;
 };
-$('apply').onclick=()=>{if(!ready)return;spec={id:6,points};buildWave();render(0);$('editor').close();};
+$('apply').onclick=()=>{if(!ready)return;spec={id:DRAWN,points};buildWave();render(0);$('editor').close();};
 $('clear').onclick=clearPad;$('close').onclick=()=>$('editor').close();
 $('play').onclick=play;$('replay').onclick=guard(()=>{stop();render(0);play();});
 $('time').max=LAST;$('time').oninput=guard(e=>{stop();render(+e.target.value);});
 $('overlay').onchange=guard(()=>render(current));$('mp4').onclick=exportVideo;$('cancel').onclick=()=>cancelled=true;
 $('png').onclick=guard(()=>{const out=view;out.toBlob(b=>b&&saveBlob(b,'ripple-frame.png'));});
-$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:2,spec,style:$('style').value,aspect:$('aspect').value,step:current,overlay:$('overlay').checked,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
+$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:3,spec,style:$('style').value,aspect:$('aspect').value,step:current,overlay:$('overlay').checked,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
 $('load').onclick=guard(()=>$('file').click());
 $('file').onchange=async e=>{
   try{
-    const file=e.target.files[0];if(!file)return;if(file.size>200000)throw Error();
-    const v=JSON.parse(await file.text());const old=v.version===1 && v.specs?.length===2;const selected=old?v.specs[1]:v.spec;if((!old && (v.version!==2 || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed)||typeof v.overlay!=='boolean')throw Error();
-    {const s=selected;
-      if(!Number.isInteger(s.id)||s.id<0||s.id>6||!Array.isArray(s.points)||s.points.length>1000 || !s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=2.4)))throw Error();
-      if(s.id===6)initial(6,s.points);
-    }
-    stop();spec=selected;$('aspect').value=old?'wide':v.aspect;$('style').value=old?'field':v.style;buildWave();$('overlay').checked=v.overlay;$('speed').value=v.speed==='0.25'?'.25':v.speed;render(v.step);notice(old?'旧版配置已载入，显示原右侧实验。':'实验配置已载入。');
+    const file=e.target.files[0];if(!file)return;if(file.size>1500000)throw Error();
+    const v=JSON.parse(await file.text()),twoPanels=v.version===1 && v.specs?.length===2;
+    if((!twoPanels && (![2,3].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed)||typeof v.overlay!=='boolean')throw Error();
+    const selected=twoPanels?v.specs[1]:v.spec;
+    if(!selected||!Number.isInteger(selected.id)||!Object.hasOwn(names,selected.id)
+      ||!Array.isArray(selected.points)||selected.points.length>MAX_DRAW_POINTS
+      ||!selected.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=DRAW_RADIUS)))throw Error();
+    const retired=v.version<3 && selected.id===URCHIN;
+    const next=retired?{id:0,points:[]}:selected;
+    const loadedWave=new Wave(next.id,next.points);
+    stop();spec=next;wave=loadedWave;$('shape').value=spec.id;
+    $('aspect').value=twoPanels?'wide':v.aspect;$('style').value=twoPanels?'field':v.style;
+    refreshLook();$('overlay').checked=v.overlay;$('speed').value=v.speed==='0.25'?'.25':v.speed;render(v.step);
+    const message=twoPanels?'旧版配置已载入，显示原右侧实验。':'实验配置已载入。';
+    notice(message+(retired?' 已移除的预设已换成圆形。':''));
   }catch{notice('无法载入：请选择本模拟器保存的有效配置。');}finally{e.target.value='';}
 };
 $('present').onclick=guard(async()=>{document.body.classList.add('present');try{await document.documentElement.requestFullscreen();}catch{}});

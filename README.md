@@ -3,4 +3,4 @@
  
 修改 model.js、movie.js、app.js 或 shell.html 后，运行 python3 build.py 更新 dist/index.html 和根目录 index.html。线上使用 GitHub Pages 的 gh-pages 分支根目录。发布新版本时，将生成的 index.html 提交至 gh-pages 分支。
 
-数值核心采用 Senados (2026), Physics Education 61 055049 的教学 notebook 网格和时间推进。六个预设在六个论文快照时刻与 Python 对照，最大位移绝对误差小于 3.4e-15。波峰测量采用径向双线性插值、采样间隔为半个网格间距，读数受离散取样影响。所有手绘波峰半径相对于绘图区中心测量。
+数值核心采用 Senados (2026), Physics Education 61 055049 的教学 notebook 网格和时间推进。心形、海胆形和手绘轮廓是扩展实验，按轮廓在每个网格单元内的覆盖比例设置初始位移。波峰测量采用径向双线性插值、采样间隔为半个网格间距，读数受离散取样影响。所有手绘波峰半径相对于绘图区中心测量。
