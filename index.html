@@ -8,35 +8,75 @@
 <section class="card"><div class="timeline"><button class="primary" id="play">播放</button><button id="replay">重播</button><select aria-label="播放速度" id="speed"><option value=".25">¼ 倍速</option><option value=".5">½ 倍速</option><option value="1" selected>1 倍速</option><option value="2">2 倍速</option></select><input aria-label="无量纲时间" type="range" id="time" min="0" value="0"><output id="clock"></output></div>
 <div class="tools"><label><input id="overlay" type="checkbox"> 测量外圈波峰</label><div class="legend" id="legend"></div></div></section>
 <div id="status" class="readout" role="status"></div><button hidden id="cancel">取消导出</button>
-<details class="card"><summary>实验配置与模型说明</summary><p>计算采用 420 × 420 网格、波速 c = 1 和零初速度，按二维线性波动方程演化。边缘设有吸收层。时间 t* 和空间坐标均无量纲。</p><p>勾选测量后，在 t* = 1 至 7.5 的区间，从域中心沿 360 个方向寻找波峰。每条射线上保留高度至少达到该方向最高正峰 25% 的局部峰，选择最外侧者。金色点标记波峰，白色虚线为平均半径圆。σ 为半径标准差，A = σ / 平均半径。手绘轮廓经平滑后作为初始隆起，属于扩展实验。</p><p class="minor">模型来源 · K. M. Senados, Physics Education 61, 055049 (2026)，论文及配套教学 notebook。打开时展示 t* ≈ 4 的波场，点「重播」可从初始时刻观察。</p><button id="save">保存实验配置</button> <button id="load">载入配置</button><input id="file" type="file" accept=".json" hidden></details></main>
+<details class="card"><summary>实验配置与模型说明</summary><p>计算采用 420 × 420 网格、波速 c = 1 和零初速度，按二维线性波动方程演化。边缘设有吸收层。时间 t* 和空间坐标均无量纲。</p><p>勾选测量后，在 t* = 1 至 7.5 的区间，从域中心沿 360 个方向寻找波峰。每条射线上保留高度至少达到该方向最高正峰 25% 的局部峰，选择最外侧者。金色点标记波峰，白色虚线为平均半径圆。σ 为半径标准差，A = σ / 平均半径。手绘轮廓会自动闭合，并按轮廓在每个网格单元内的覆盖比例生成初始隆起。</p><p class="minor">模型来源 · K. M. Senados, Physics Education 61, 055049 (2026)，论文及配套教学 notebook。打开时展示 t* ≈ 4 的波场，点「重播」可从初始时刻观察。</p><button id="save">保存实验配置</button> <button id="load">载入配置</button><input id="file" type="file" accept=".json" hidden></details></main>
 <dialog id="editor"><h2>手绘初始扰动</h2><p id="hint">在中央画一个轮廓，松手后自动闭合。</p><canvas id="pad" width="360" height="360" aria-label="手绘画布"></canvas><div class="actions"><button id="close">取消</button><button id="clear">重画</button><button id="apply" class="primary" disabled>应用到实验</button></div></dialog>
 <script>// Senados (2026), Phys. Educ. 61 055049. Coordinates increase upward.
 const N=420, DX=24/(N-1), DT=.3*DX, LAST=Math.round(10/DT);
-const names=['圆形','不规则形','三瓣形','细长椭圆','五角星形','三个相邻波峰','手绘轮廓'];
+const HEART=1, URCHIN=5, DRAWN=6;
+const names=['圆形','心形','三瓣形','细长椭圆','五角星形','海胆形','手绘轮廓'];
+const DRAW_RADIUS=2.4, MAX_DRAW_POINTS=16000;
 const coord=i=>-12+i*DX;
 const damping=new Float64Array(N*N);
 for(let j=0;j<N;j++) for(let i=0;i<N;i++){
   const s=Math.max(0,(Math.max(Math.abs(coord(i)),Math.abs(coord(j)))-10)/2);
   damping[j*N+i]=1.5*DT*s*s;
 }
-function inside(x,y,points){
-  let hit=false;
+const heart=Array.from({length:192},(_,i)=>{
+  const a=i*2*Math.PI/192;
+  return [.09375*16*Math.sin(a)**3,
+    .09375*(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)+2.5)];
+});
+const spineCount=20;
+const urchin=Array.from({length:spineCount},(_,i)=>{
+  const a=i*2*Math.PI/spineCount;
+  const tip=1.58+.17*Math.cos(7*a)+.10*Math.sin(3*a);
+  return [[a-.11,.92],[a,tip],[a+.11,.92]].map(([angle,r])=>
+    [r*Math.cos(angle),r*Math.sin(angle)]);
+}).flat();
+
+function outlineField(points){
+  if(points.length<3)throw Error('请画出有面积的轮廓。');
+  const field=new Float64Array(N*N);
+  const samples=8, sub=DX/samples, origin=coord(0)-DX/2;
+  const edges=[];
+  let bottom=Infinity,top=-Infinity;
   for(let i=0,j=points.length-1;i<points.length;j=i++){
-    const [a,b]=points[i],[c,d]=points[j];
-    if((b>y)!==(d>y) && x<(c-a)*(y-b)/(d-b)+a) hit=!hit;
+    const [x0,y0]=points[j],[x1,y1]=points[i];
+    if(y0===y1)continue;
+    edges.push({x0,y0,slope:(x1-x0)/(y1-y0),min:Math.min(y0,y1),max:Math.max(y0,y1)});
+    bottom=Math.min(bottom,y0,y1);
+    top=Math.max(top,y0,y1);
   }
-  return hit;
+  const subIndex=x=>Math.ceil((x-origin)/sub-.5);
+  // Sample each row of subpixels with the even-odd fill rule used by the editor.
+  for(let row=Math.max(0,subIndex(bottom));row<Math.min(N*samples,subIndex(top));row++){
+    const y=origin+(row+.5)*sub, crossings=[];
+    for(const edge of edges){
+      if(y>=edge.min && y<edge.max)crossings.push(edge.x0+(y-edge.y0)*edge.slope);
+    }
+    crossings.sort((a,b)=>a-b);
+    const offset=Math.floor(row/samples)*N;
+    for(let i=0;i+1<crossings.length;i+=2){
+      const end=Math.min(N*samples,subIndex(crossings[i+1]));
+      for(let col=Math.max(0,subIndex(crossings[i]));col<end;col++){
+        field[offset+Math.floor(col/samples)]+=1/(samples*samples);
+      }
+    }
+  }
+  if(!field.some(value=>value>0))throw Error('轮廓太小，请画大一些。');
+  return field;
 }
 function initial(id,points=[]){
+  if(id===HEART)return outlineField(heart);
+  if(id===URCHIN)return outlineField(urchin);
+  if(id===DRAWN)return outlineField(points);
   const field=new Float64Array(N*N), angle=25*Math.PI/180;
-  const peak=(x,y)=>Math.exp(-(x**4+y**4));
   let max=0;
   for(let j=0;j<N;j++) for(let i=0;i<N;i++){
     const x=coord(i),y=coord(j),r=Math.hypot(x,y),a=Math.atan2(y,x);
     let z;
     switch(id){
       case 0: z=Math.exp(-((r/1.2)**4));break;
-      case 1: z=Math.exp(-((r/(1.2*(1+.3*Math.cos(2*a)+.2*Math.sin(3*a))))**4))-.4*Math.exp(-(((x-.6)/.5)**2+((y+.4)/.4)**2));break;
       case 2: z=Math.exp(-((r/(1.2*(1+.3*Math.cos(3*a))))**6));break;
       case 3:{
         const u=(x*Math.cos(angle)+y*Math.sin(angle))/(1.7*1.2);
@@ -44,21 +84,9 @@ function initial(id,points=[]){
         z=Math.exp(-((u*u+v*v)**2));break;
       }
       case 4: z=Math.exp(-((r/(1.2*(1+.32*Math.cos(5*a))))**6));break;
-      case 5: z=peak((x+.7)/.6,(y+.05)/.6)+.85*peak((x-.55)/.55,(y-.35)/.55)+.70*peak((x-.05)/.5,(y+.65)/.5);break;
-      case 6: z= Math.abs(x)<=2.5 && Math.abs(y)<=2.5 && inside(x,y,points)?1:0;break;
       default: throw Error('未知初始形状');
     }
     field[j*N+i]=z; max=Math.max(max,Math.abs(z));
-  }
-  if(!max) throw Error('轮廓太小，请画大一些。');
-  if(id===6){
-    // A repeated binomial filter gives the mask a smooth, finite-width edge.
-    const tmp=new Float64Array(N*N);
-    for(let pass=0;pass<12;pass++){
-      for(let k=N;k<field.length-N;k++) tmp[k]=(field[k-1]+2*field[k]+field[k+1])/4;
-      for(let k=N;k<field.length-N;k++) field[k]=(tmp[k-N]+2*tmp[k]+tmp[k+N])/4;
-    }
-    max=field.reduce((a,b)=>Math.max(a,b),0);
   }
   for(let k=0;k<field.length;k++) field[k]/=max;
   return field;
@@ -258,52 +286,78 @@ async function exportVideo(){
 }
 function guard(fn){return (...args)=>{if(!busy)return fn(...args);};}
 $('shape').innerHTML=names.map((s,k)=>'<option value="'+k+'">'+s+'</option>').join('');
-$('shape').onchange=guard(e=>{const id=Number(e.target.value);if(id===6){e.target.value=spec.id;openEditor();return;}stop();spec={id,points:[]};buildWave();render(0);});
+$('shape').onchange=guard(e=>{const id=Number(e.target.value);if(id===DRAWN){e.target.value=spec.id;openEditor();return;}stop();spec={id,points:[]};buildWave();render(0);});
 $('draw').onclick=guard(openEditor);
 for(const id of ['style','aspect'])$(id).onchange=guard(()=>{refreshLook();render(current);});
 buildWave();
-let points=[],drawing=false,ready=false;
+const pad=$('pad');
+let points=[],activePointer=null,ready=false,tooManyPoints=false;
 function padPaint(){
-  const g=$('pad').getContext('2d');g.fillStyle='#102d30';g.fillRect(0,0,360,360);g.strokeStyle='#395554';
+  const g=pad.getContext('2d'),scale=pad.width/(2*DRAW_RADIUS);
+  g.fillStyle='#102d30';g.fillRect(0,0,360,360);g.strokeStyle='#395554';g.lineWidth=1;
   g.beginPath();g.moveTo(180,0);g.lineTo(180,360);g.moveTo(0,180);g.lineTo(360,180);g.stroke();
-  if(!points.length)return;g.beginPath();points.forEach(([x,y],i)=>g[i?'lineTo':'moveTo']((x+2.4)*75,(2.4-y)*75));
-  if(!drawing){g.closePath();g.fillStyle='#519b82';g.fill();}g.strokeStyle='#9ee6bc';g.lineWidth=2;g.stroke();
+  if(!points.length)return;
+  g.beginPath();points.forEach(([x,y],i)=>g[i?'lineTo':'moveTo']((x+DRAW_RADIUS)*scale,(DRAW_RADIUS-y)*scale));
+  if(activePointer===null){g.closePath();g.fillStyle='#519b82';g.fill('evenodd');}
+  g.strokeStyle='#9ee6bc';g.lineWidth=2;g.stroke();
 }
-function clearPad(){points=[];ready=false;drawing=false;$('apply').disabled=true;$('hint').textContent='在中央画一个轮廓，松手后自动闭合。';padPaint();}
+function clearPad(){points=[];ready=false;activePointer=null;tooManyPoints=false;$('apply').disabled=true;$('hint').textContent='在中央画一个轮廓，松手后自动闭合。';padPaint();}
 function openEditor(){stop();clearPad();$('editor').showModal();}
-function addPoint(e){
-  const rect=$('pad').getBoundingClientRect();
-  const clamp=z=>Math.max(-2.4,Math.min(2.4,z));
-  const p=[clamp((e.clientX-rect.left)/rect.width*4.8-2.4),clamp(2.4-(e.clientY-rect.top)/rect.height*4.8)];
-  const last=points.at(-1);if(points.length<1000 && (!last||Math.hypot(last[0]-p[0],last[1]-p[1])>.025))points.push(p);
+function addPoints(e){
+  const rect=pad.getBoundingClientRect(),span=2*DRAW_RADIUS;
+  const clamp=z=>Math.max(-DRAW_RADIUS,Math.min(DRAW_RADIUS,z));
+  for(const sample of [...(e.getCoalescedEvents?.()??[]),e]){
+    const x=clamp((sample.clientX-rect.left)/rect.width*span-DRAW_RADIUS);
+    const y=clamp(DRAW_RADIUS-(sample.clientY-rect.top)/rect.height*span);
+    const last=points.at(-1);
+    if(last && last[0]===x && last[1]===y)continue;
+    if(points.length===MAX_DRAW_POINTS){tooManyPoints=true;return;}
+    points.push([x,y]);
+  }
 }
-$('pad').onpointerdown=e=>{clearPad();drawing=true;$('pad').setPointerCapture(e.pointerId);addPoint(e);padPaint();};
-$('pad').onpointermove=e=>{if(drawing){addPoint(e);padPaint();}};
-$('pad').onpointercancel=clearPad;
-$('pad').onpointerup=e=>{
-  if(!drawing)return;addPoint(e);drawing=false;padPaint();
-  try{const temp=canvas(N);fieldImage(initial(6,points),temp);$('pad').getContext('2d').drawImage(temp,168,168,84,84,0,0,360,360);
-    ready=true;$('hint').textContent='平滑后的初始位移预览，可应用或重画。';
+pad.onpointerdown=e=>{
+  if(activePointer!==null||e.button!==0)return;
+  clearPad();activePointer=e.pointerId;pad.setPointerCapture(e.pointerId);addPoints(e);padPaint();
+};
+pad.onpointermove=e=>{if(e.pointerId===activePointer){addPoints(e);padPaint();}};
+pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===activePointer)clearPad();};
+pad.onpointerup=e=>{
+  if(e.pointerId!==activePointer)return;
+  addPoints(e);activePointer=null;padPaint();
+  try{
+    if(tooManyPoints)throw Error('笔迹太长，请重画一个较短的轮廓。');
+    const temp=canvas(N),span=2*DRAW_RADIUS/DX,start=(N-span)/2;
+    fieldImage(initial(DRAWN,points),temp);
+    pad.getContext('2d').drawImage(temp,start,start,span,span,0,0,pad.width,pad.height);
+    ready=true;$('hint').textContent='模拟在 t* = 0 的轮廓预览，可应用或重画。';
   }catch(err){$('hint').textContent=err.message;}
   $('apply').disabled=!ready;
 };
-$('apply').onclick=()=>{if(!ready)return;spec={id:6,points};buildWave();render(0);$('editor').close();};
+$('apply').onclick=()=>{if(!ready)return;spec={id:DRAWN,points};buildWave();render(0);$('editor').close();};
 $('clear').onclick=clearPad;$('close').onclick=()=>$('editor').close();
 $('play').onclick=play;$('replay').onclick=guard(()=>{stop();render(0);play();});
 $('time').max=LAST;$('time').oninput=guard(e=>{stop();render(+e.target.value);});
 $('overlay').onchange=guard(()=>render(current));$('mp4').onclick=exportVideo;$('cancel').onclick=()=>cancelled=true;
 $('png').onclick=guard(()=>{const out=view;out.toBlob(b=>b&&saveBlob(b,'ripple-frame.png'));});
-$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:2,spec,style:$('style').value,aspect:$('aspect').value,step:current,overlay:$('overlay').checked,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
+$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:3,spec,style:$('style').value,aspect:$('aspect').value,step:current,overlay:$('overlay').checked,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
 $('load').onclick=guard(()=>$('file').click());
 $('file').onchange=async e=>{
   try{
-    const file=e.target.files[0];if(!file)return;if(file.size>200000)throw Error();
-    const v=JSON.parse(await file.text());const old=v.version===1 && v.specs?.length===2;const selected=old?v.specs[1]:v.spec;if((!old && (v.version!==2 || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed)||typeof v.overlay!=='boolean')throw Error();
-    {const s=selected;
-      if(!Number.isInteger(s.id)||s.id<0||s.id>6||!Array.isArray(s.points)||s.points.length>1000 || !s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=2.4)))throw Error();
-      if(s.id===6)initial(6,s.points);
-    }
-    stop();spec=selected;$('aspect').value=old?'wide':v.aspect;$('style').value=old?'field':v.style;buildWave();$('overlay').checked=v.overlay;$('speed').value=v.speed==='0.25'?'.25':v.speed;render(v.step);notice(old?'旧版配置已载入，显示原右侧实验。':'实验配置已载入。');
+    const file=e.target.files[0];if(!file)return;if(file.size>1500000)throw Error();
+    const v=JSON.parse(await file.text()),twoPanels=v.version===1 && v.specs?.length===2;
+    if((!twoPanels && (![2,3].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed)||typeof v.overlay!=='boolean')throw Error();
+    const selected=twoPanels?v.specs[1]:v.spec;
+    if(!selected||!Number.isInteger(selected.id)||!Object.hasOwn(names,selected.id)
+      ||!Array.isArray(selected.points)||selected.points.length>MAX_DRAW_POINTS
+      ||!selected.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=DRAW_RADIUS)))throw Error();
+    const retired=v.version<3 && selected.id===URCHIN;
+    const next=retired?{id:0,points:[]}:selected;
+    const loadedWave=new Wave(next.id,next.points);
+    stop();spec=next;wave=loadedWave;$('shape').value=spec.id;
+    $('aspect').value=twoPanels?'wide':v.aspect;$('style').value=twoPanels?'field':v.style;
+    refreshLook();$('overlay').checked=v.overlay;$('speed').value=v.speed==='0.25'?'.25':v.speed;render(v.step);
+    const message=twoPanels?'旧版配置已载入，显示原右侧实验。':'实验配置已载入。';
+    notice(message+(retired?' 已移除的预设已换成圆形。':''));
   }catch{notice('无法载入：请选择本模拟器保存的有效配置。');}finally{e.target.value='';}
 };
 $('present').onclick=guard(async()=>{document.body.classList.add('present');try{await document.documentElement.requestFullscreen();}catch{}});
