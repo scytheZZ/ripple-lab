@@ -55,3 +55,4 @@ async function encodeMovie(canvas,total,fps,paint,progress){
   }
   return mp4(frames,canvas.width,canvas.height,fps);
 }
+

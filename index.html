@@ -1,19 +1,26 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>波纹实验室 · 水波模拟器</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f0;color:#16352d;font:16px/1.6 system-ui,"Microsoft Yahei",sans-serif}main{max-width:1240px;margin:auto;padding:28px clamp(16px,4vw,52px) 40px}header,.row,.actions,.legend,.timeline,.panelhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.panelhead{justify-content:space-between}h1{font-size:clamp(27px,3vw,40px);letter-spacing:-.055em;line-height:1.1;margin:0}header p{margin:6px 0 0;color:#51675f;font-size:15px}button,select{font:inherit;font-size:14px;background:#fff;border:1px solid #c3d1c8;border-radius:7px;color:inherit;padding:8px 12px;cursor:pointer}button:hover,select:hover{border-color:#35836b}button:disabled{opacity:.5;cursor:default}.primary{background:#12604e;color:white;border-color:#12604e;font-weight:650}.intro{display:flex;gap:18px;align-items:center}.logo{width:54px;height:54px;border-radius:16px;background:repeating-radial-gradient(ellipse at 46% 98%,#7cdcb9 0 2px,#104e43 3px 9px);border:6px solid #104e43}.experiments{display:grid;grid-template-columns:1fr;gap:18px;margin-top:24px}.panel{overflow:hidden;border:1px solid #b9cec1;border-radius:13px;background:#fff}.panelhead{padding:10px 16px}.panelhead strong{font-size:15px}.panelhead select{font-weight:600}.view{display:block;width:100%;aspect-ratio:1;background:#102e31}.metrics{padding:9px 15px;display:block;font:14px/1.55 system-ui;color:#3a5950;min-height:42px}.card{border:1px solid #cad5cb;border-radius:12px;background:white;padding:15px 18px;margin:14px 0}.timeline{flex-wrap:nowrap}.timeline input{flex:1;min-width:50px}.timeline output{font:600 15px monospace;white-space:nowrap}.tools{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;border-top:1px solid #dfe6de;padding-top:12px}.legend{color:#50685e;font-size:14px}.bar{height:9px;width:85px;background:linear-gradient(to right,#8b99ff,#102d30,#a4f7c4);border-radius:9px}.readout{font-size:14px;min-height:22px;color:#16644f}input{accent-color:#167158}.minor{font-size:14px;color:#496459}details p{max-width:85ch}summary{cursor:pointer;font-weight:600}dialog{width:min(95vw,430px);border:1px solid #bacbbf;border-radius:16px;color:inherit;padding:20px}dialog::backdrop{background:#09241e88}dialog h2{margin:0}#pad{display:block;width:min(100%,360px);aspect-ratio:1;touch-action:none;background:#102e31;margin:12px auto;border-radius:10px}.present{background:#081a1a;color:#e2f5e9}.present main{max-width:1660px}.present header,.present .card,.present .readout,.present .panelhead select,.present .panelhead button{display:none}.present .panelhead{background:#112e2b;color:#e2f5e9}.present .experiments{margin:0}.present .view{max-height:75vh;object-fit:contain}.present #leave{display:block;margin:8px auto}#leave{display:none}.present .metrics{color:#38534b}.exporting main button:not(#cancel),.exporting main input,.exporting select{pointer-events:none;opacity:.55}@media(max-width:700px){main{padding:16px 10px}.experiments{gap:6px;margin-top:12px}.panelhead{padding:7px;gap:4px}.panelhead button,.panelhead select{padding:4px;font-size:13px}.metrics{font-size:12px;padding:6px}.card{padding:10px}.timeline{flex-wrap:wrap}.timeline input{min-width:100px}.logo{display:none}.actions{gap:5px}header{gap:10px}.present main{padding:4px}}
-.panelhead{justify-content:flex-start;gap:18px}.panelhead label{display:flex;align-items:center;gap:6px;font-size:14px}.stage{background:#dae3dc;padding:12px}.view{width:auto;height:auto;max-width:100%;max-height:58vh;margin:auto;aspect-ratio:auto}.present .stage{background:#081a1a}.present .panelhead,.present .metrics{display:none}.present .view{max-height:84vh}
+.panelhead{justify-content:flex-start;gap:18px}.panelhead label{display:flex;align-items:center;gap:6px;font-size:14px}.shape-group{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.shape-custom{padding:2px 7px;border-radius:5px;background:#e7f4ed;color:#2b6250;font-size:12px;white-space:nowrap}.stage{background:#dae3dc;padding:12px}.view{width:auto;height:auto;max-width:100%;max-height:58vh;margin:auto;aspect-ratio:auto}.present .stage{background:#081a1a}.present .panelhead,.present .metrics{display:none}.present .view{max-height:84vh}
+
+.view{cursor:grab;touch-action:none;user-select:none;outline-offset:-3px}.view.dragging{cursor:grabbing}.view:focus-visible{outline:2px solid #9ee6bc}
+.stage{background:#0c2225;padding:0}.panelhead{gap:10px 17px}.camerabar,.angles,.hints{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.camerabar{justify-content:space-between;padding:9px 16px;background:#102d30;color:#d4ece3;font-size:13px}
+.camerabar button{font-size:13px;border:1px solid #62827b;background:transparent;color:#f0fff6;padding:5px 11px}.camerabar button:hover{background:#244c49}
+#angle{font-variant-numeric:tabular-nums;color:#adedd5;white-space:nowrap}.hints svg{flex:none}.present .camerabar{display:none}
+@media(max-width:700px){.panelhead{gap:7px 10px}.camerabar{padding:8px 10px;gap:7px}.angles{width:100%;justify-content:flex-start;gap:6px}.camerabar button{padding:5px 8px}.hints{gap:6px}.camerabar,.camerabar button{font-size:12px}.timeline{gap:7px}.timeline button,.timeline select{padding:6px 9px}.timeline input{flex-basis:60%}}
 </style>
-<main><header><div class="intro"><span class="logo" aria-hidden="true"></span><div><h1>波纹实验室</h1><p>改变初始形状，观察外圈波峰如何传播。</p></div></div><div class="actions"><button id="present">全屏演示</button><button id="png">保存 PNG</button><button class="primary" id="mp4">导出 MP4</button></div></header>
-<section class="experiments"><article class="panel"><div class="panelhead"><label>初始形状 <select id="shape"></select></label><button id="draw">手绘</button><label>视觉风格 <select id="style"><option value="field">青绿位移图</option><option value="water">水面侧光</option><option value="ink">黑白墨纹</option><option value="thermal">冷暖色谱</option></select></label><label>画幅 <select id="aspect"><option value="wide">16:9 横屏</option><option value="tall">9:16 竖屏</option><option value="square">1:1 方形</option><option value="classic">4:3 横屏</option><option value="portrait">3:4 竖屏</option></select></label></div><div class="stage"><canvas id="view" class="view" aria-label="水波模拟画框"></canvas></div><output id="metric" class="metrics"></output></article></section><button id="leave">退出演示</button>
-<section class="card"><div class="timeline"><button class="primary" id="play">播放</button><button id="replay">重播</button><select aria-label="播放速度" id="speed"><option value=".25">¼ 倍速</option><option value=".5">½ 倍速</option><option value="1" selected>1 倍速</option><option value="2">2 倍速</option></select><input aria-label="无量纲时间" type="range" id="time" min="0" value="0"><output id="clock"></output></div>
-<div class="tools"><label><input id="overlay" type="checkbox"> 测量外圈波峰</label><div class="legend" id="legend"></div></div></section>
+<main><header><div class="intro"><span class="logo" aria-hidden="true"></span><div><h1>波纹实验室</h1><p>换个形状落水，看看波纹会变成什么样。</p></div></div><div class="actions"><button id="present">全屏演示</button><button id="png">保存 PNG</button><button class="primary" id="mp4">导出 MP4</button></div></header>
+<section class="experiments"><article class="panel"><div class="panelhead"><div class="shape-group"><label>初始形状 <select id="shape"><option value="" disabled hidden>选择预设</option></select></label><span id="shape-custom" class="shape-custom" role="status" hidden>当前：手绘</span><button id="draw" aria-haspopup="dialog" aria-controls="editor">手绘</button></div><label>视觉风格 <select id="style"><option value="field">青绿位移图</option><option value="water">水面侧光</option><option value="ink">黑白墨纹</option><option value="thermal">冷暖色谱</option></select></label><label>画幅 <select id="aspect"><option value="wide">16:9 横屏</option><option value="tall">9:16 竖屏</option><option value="square">1:1 方形</option><option value="classic">4:3 横屏</option><option value="portrait">3:4 竖屏</option></select></label></div><div class="stage"><canvas id="view" class="view" tabindex="0" aria-label="水波模拟画框，拖拽或按方向键调整镜头，双击或按 0 回到俯视，空格播放暂停"></canvas></div><div class="camerabar"><span class="hints"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>拖动旋转与俯仰 · 滚轮或双指缩放</span><div class="angles"><output id="angle"></output><button id="oblique">低角度</button><button id="overhead">回到俯视</button></div></div><output id="metric" class="metrics"></output></article></section><button id="leave">退出演示</button>
+<section class="card"><div class="timeline"><button class="primary" id="play">播放</button><button id="replay">重播</button><button id="near">看近处</button><button id="far">看远处</button><select aria-label="播放速度" id="speed"><option value=".25">¼ 倍速</option><option value=".5">½ 倍速</option><option value="1" selected>1 倍速</option><option value="2">2 倍速</option></select><input aria-label="无量纲时间" type="range" id="time" min="0" value="0"><output id="clock"></output></div>
+<div class="tools"><div class="legend" id="legend"></div></div></section>
 <div id="status" class="readout" role="status"></div><button hidden id="cancel">取消导出</button>
-<details class="card"><summary>实验配置与模型说明</summary><p>计算采用 420 × 420 网格、波速 c = 1 和零初速度，按二维线性波动方程演化。边缘设有吸收层。时间 t* 和空间坐标均无量纲。</p><p>勾选测量后，在 t* = 1 至 7.5 的区间，从域中心沿 360 个方向寻找波峰。每条射线上保留高度至少达到该方向最高正峰 25% 的局部峰，选择最外侧者。金色点标记波峰，白色虚线为平均半径圆。σ 为半径标准差，A = σ / 平均半径。手绘轮廓会自动闭合，并按轮廓在每个网格单元内的覆盖比例生成初始隆起。</p><p class="minor">模型来源 · K. M. Senados, Physics Education 61, 055049 (2026)，论文及配套教学 notebook。打开时展示 t* ≈ 4 的波场，点「重播」可从初始时刻观察。</p><button id="save">保存实验配置</button> <button id="load">载入配置</button><input id="file" type="file" accept=".json" hidden></details></main>
+<details class="card"><summary>实验配置与模型说明</summary><p>计算采用 420 × 420 网格、波速 c = 1 和零初速度，按二维线性波动方程演化。边缘设有吸收层。时间 t* 和空间坐标均无量纲。</p><p>横拖旋转，竖拖改变俯角，双击画面或按 0 回到正俯视。镜头只改变观察方向，不改变波纹。斜视时以正交投影显示同一水面的起伏，波高为便于观察适当放大，圆形在斜视下也会显得扁。要判断波纹是否变圆，请切回俯视。</p><p>手绘轮廓会自动闭合，并按轮廓在每个网格单元内的覆盖比例生成初始隆起。部分初始形状的柔光轮廓仅供辨认，不参与计算。</p><p class="minor">模型来源 · K. M. Senados, Physics Education 61, 055049 (2026)，论文及配套教学 notebook。默认从正俯视展示圆形初始扰动。人形表示双臂展开、双腿分开、正面平拍时，水面同时受到的一片近似人形扰动；没有计算真实入水接触、体积、姿态变化或飞溅。</p><button id="save">保存实验配置</button> <button id="load">载入配置</button><input id="file" type="file" accept=".json" hidden></details></main>
 <dialog id="editor"><h2>手绘初始扰动</h2><p id="hint">在中央画一个轮廓，松手后自动闭合。</p><canvas id="pad" width="360" height="360" aria-label="手绘画布"></canvas><div class="actions"><button id="close">取消</button><button id="clear">重画</button><button id="apply" class="primary" disabled>应用到实验</button></div></dialog>
 <script>// Senados (2026), Phys. Educ. 61 055049. Coordinates increase upward.
 const N=420, DX=24/(N-1), DT=.3*DX, LAST=Math.round(10/DT);
-const HEART=1, URCHIN=5, DRAWN=6;
-const names=['圆形','心形','三瓣形','细长椭圆','五角星形','海胆形','手绘轮廓'];
+const HEART=1, URCHIN=5, DRAWN=6, HUMAN=7;
+const names=['圆形','心形','三瓣形','细长椭圆','五角星形','海胆形','手绘轮廓','人形'];
 const DRAW_RADIUS=2.4, MAX_DRAW_POINTS=16000;
 const coord=i=>-12+i*DX;
 const damping=new Float64Array(N*N);
@@ -33,6 +40,38 @@ const urchin=Array.from({length:spineCount},(_,i)=>{
   return [[a-.11,.92],[a,tip],[a+.11,.92]].map(([angle,r])=>
     [r*Math.cos(angle),r*Math.sin(angle)]);
 }).flat();
+
+// An in-plane silhouette (arms out, legs apart), not an impact model.
+const silhouetteSide=[
+ [0,2.08],[.23,2.02],[.36,1.88],[.40,1.65],[.33,1.46],[.18,1.34],
+ [.17,1.18],[.39,1.14],[.79,1.05],[1.18,1.10],[1.53,1.16],[1.66,1.13],
+ [1.70,1.02],[1.64,.93],[1.36,.85],[1.10,.80],[.79,.78],[.47,.83],
+ [.39,.47],[.42,.19],[.60,-.30],[.76,-.85],[.91,-1.38],[1.02,-1.70],
+ [.98,-1.83],[.76,-1.87],[.63,-1.77],[.50,-1.41],[.34,-.98],[.20,-.58],[0,-.32]
+];
+const humanSource=(()=>{
+ const points=silhouetteSide.concat(silhouetteSide.slice(1,-1).reverse().map(([x,y])=>[-x,y]));
+ let area2=0,cy=0;
+ for(let i=0;i<points.length;i++){
+  const [x,y]=points[i],[a,b]=points[(i+1)%points.length],c=x*b-a*y;
+  area2+=c;cy+=(y+b)*c;
+ }
+ cy/=3*area2;
+ const scale=Math.sqrt((Math.PI*1.2**2*Math.sqrt(Math.log(2)))/(Math.abs(area2)/2));
+ return points.map(([x,y])=>[scale*x,scale*(y-cy)]);
+})();
+function humanField(){
+ let a=outlineField(humanSource),b=new Float64Array(a.length);
+ // A grid-scale edge transition suppresses raster ringing without blurring the artwork itself.
+ for(let p=0;p<2;p++){
+  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
+   const k=j*N+i;
+   b[k]=(4*a[k]+a[k-1]+a[k+1]+a[k-N]+a[k+N])/8;
+  }
+  [a,b]=[b,a];
+ }
+ return a;
+}
 
 function outlineField(points){
   if(points.length<3)throw Error('请画出有面积的轮廓。');
@@ -67,6 +106,7 @@ function outlineField(points){
   return field;
 }
 function initial(id,points=[]){
+  if(id===HUMAN)return humanField();
   if(id===HEART)return outlineField(heart);
   if(id===URCHIN)return outlineField(urchin);
   if(id===DRAWN)return outlineField(points);
@@ -135,6 +175,7 @@ function measure(w){
   const sd=Math.sqrt(radii.reduce((s,r)=>s+(r-mean)**2,0)/360);
   return {points,mean,sd,ratio:sd/mean};
 }
+
 </script><script>// Single-track, constant-frame-rate ISO BMFF writer. Each sample is one chunk.
 // Prefer H.264/AVCC via WebCodecs. A JPEG track also works offline without WebCodecs.
 const bytes=(...a)=>Uint8Array.from(a);
@@ -192,8 +233,307 @@ async function encodeMovie(canvas,total,fps,paint,progress){
   }
   return mp4(frames,canvas.width,canvas.height,fps);
 }
+
+</script><script>// View-only orthographic orbit. Coordinates of the surface and impact are
+// never mutated: yaw and tilt change only these camera basis vectors.
+const camera={yaw:0,tilt:0,zoom:1};
+const RELIEF_GAIN=1.35;
+const fixedLamp=[-.55,-.50,.669];
+const haloColors={field:[39,146,111],water:[53,157,130],ink:[136,143,136],thermal:[213,131,77]};
+function cameraBasis(){
+  const a=camera.yaw*Math.PI/180,b=camera.tilt*Math.PI/180;
+  return [Math.cos(a),Math.sin(a),Math.cos(b),Math.sin(b)];
+}
+// A radial, visual-only taper hides the numerical edge without putting a tank
+// graphic in the water. Radius <= 10.25 remains untouched; the field used for
+// time stepping and crest measurement is never modified.
+const displayWeight=new Float32Array(N*N), displayWater=new Float32Array(N*N);
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const r=Math.hypot(coord(i),coord(j));
+  const t=Math.max(0,Math.min(1,(11.95-r)/1.7));
+  displayWeight[j*N+i]=t*t*t*(10+t*(-15+6*t));
+}
+function visualWater(u){
+  for(let k=0;k<displayWater.length;k++)displayWater[k]=u[k]*displayWeight[k];
+  return displayWater;
+}
+function calmColor(style){return tables[style][512];}
+const colorString=rgb=>'rgb('+rgb.join(',')+')';
+let gpuSurface=null,gpuTried=false;
+function makeGPUSurface(){
+  const canvas=document.createElement('canvas');
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,depth:true,powerPreference:'high-performance'});
+  if(!gl)return null;
+  const definitions=`
+precision highp float;
+precision highp int;
+uniform vec4 angle; // cos(yaw), sin(yaw), cos(tilt), sin(tilt)
+uniform vec2 scale;
+vec4 orbit(vec3 p) {
+    float r=dot(p.xy, angle.xy), d=dot(p.xy, vec2(-angle.y,angle.x));
+    return vec4(r*scale.x, (angle.z*d+angle.w*p.z)*scale.y,
+                (angle.w*d-angle.z*p.z)/36.0, 1.0);
+}
+`;
+  const vs=`#version 300 es
+`+definitions+`
+const int N=${N};
+const float dx=${DX.toPrecision(12)};
+const float gain=${RELIEF_GAIN.toPrecision(4)};
+uniform highp sampler2D field;
+uniform bool haloOn;
+uniform highp sampler2D glow;
+out float height;
+out vec2 grad;
+out float halo;
+float h(ivec2 p){return texelFetch(field,clamp(p,ivec2(0),ivec2(N-1)),0).r;}
+void main() {
+    ivec2 p=ivec2(gl_VertexID%N,gl_VertexID/N);
+    height=h(p);
+    grad=vec2(h(p+ivec2(1,0))-h(p-ivec2(1,0)),h(p+ivec2(0,1))-h(p-ivec2(0,1)))*.5/dx;
+    halo=haloOn?texelFetch(glow,p,0).r:0.0;
+    gl_Position=orbit(vec3(vec2(p)*dx-12.0, height*gain));
+}
+`;
+  const fs=`#version 300 es
+precision highp float;
+const vec3 lamp=vec3(${fixedLamp.join(',')});
+uniform sampler2D palette;
+uniform bool water;
+uniform vec3 haloColor;
+uniform vec3 waterAtRest;
+in float height;
+in vec2 grad;
+in float halo;
+out vec4 pixel;
+void main(){
+    if(height==0.0 && all(equal(grad,vec2(0.0))) && halo==0.0){
+        pixel=vec4(waterAtRest,1.0);
+        return;
+    }
+    vec3 normal=normalize(vec3(-${RELIEF_GAIN.toPrecision(4)}*grad,1.0));
+    float shade=dot(normal,lamp)-lamp.z;
+    float value=water ? .14*height+.54*shade : height;
+    float x=clamp((value+.45)/.9,0.0,1.0);
+    vec3 c=texture(palette,vec2((x*1024.0+.5)/1025.0,.5)).rgb;
+    if(!water)c+=.20*shade;
+    pixel=vec4(mix(c,haloColor,clamp(halo,0.0,1.0)),1.0);
+}
+`;
+  function shader(kind,source){
+    const sh=gl.createShader(kind);gl.shaderSource(sh,source);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  function program(v,f,names){
+    const vert=shader(gl.VERTEX_SHADER,v),frag=shader(gl.FRAGMENT_SHADER,f),p=gl.createProgram();
+    gl.attachShader(p,vert);gl.attachShader(p,frag);gl.linkProgram(p);
+    gl.deleteShader(vert);gl.deleteShader(frag);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+    return {p,uniform:Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(p,name)]))};
+  }
+  const surface=program(vs,fs,['angle','scale','field','glow','haloOn','palette','water','haloColor','waterAtRest']);
+  function texture(unit,internal,w,h,format,type,linear){
+    const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,linear?gl.LINEAR:gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,linear?gl.LINEAR:gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,internal,w,h,0,format,type,null);
+    return t;
+  }
+  const field=texture(0,gl.R32F,N,N,gl.RED,gl.FLOAT,false);
+  const glow=texture(1,gl.R32F,N,N,gl.RED,gl.FLOAT,false);
+  const palette=texture(2,gl.RGBA8,1025,1,gl.RGBA,gl.UNSIGNED_BYTE,true);
+  const mesh=gl.createVertexArray();
+  gl.bindVertexArray(mesh);
+  const index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,index);
+  // Alternating diagonals avoid a single preferred diagonal at grazing angles.
+  const elems=new Uint32Array(6*(N-1)**2);
+  for(let j=0,k=0;j<N-1;j++){
+    for(let i=0;i<N-1;i++){
+      const p=j*N+i;
+      if((i+j)&1){elems[k++]=p;elems[k++]=p+1;elems[k++]=p+N+1;elems[k++]=p;elems[k++]=p+N+1;elems[k++]=p+N;}
+      else {elems[k++]=p;elems[k++]=p+1;elems[k++]=p+N;elems[k++]=p+1;elems[k++]=p+N+1;elems[k++]=p+N;}
+    }
+  }
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elems,gl.STATIC_DRAW);
+  const elementCount=elems.length;
+  const colors=new Uint8Array(1025*4);
+  let lastStyle=null,lastGlow=null;
+  function setup(s,basis,w,h,size){
+    gl.useProgram(s.p);gl.uniform4fv(s.uniform.angle,basis);gl.uniform2f(s.uniform.scale,2*size/(24*w),2*size/(24*h));
+  }
+  function bind(unit,t){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);}
+  return (ctx,w,h,size,u,style,halo)=>{
+    if(gl.isContextLost())return false;
+    if(canvas.width!==w)canvas.width=w;
+    if(canvas.height!==h)canvas.height=h;
+    const basis=cameraBasis(),c=calmColor(style);
+    gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);
+    gl.clearColor(c[0]/255,c[1]/255,c[2]/255,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    bind(0,field);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RED,gl.FLOAT,u);
+    bind(1,glow);
+    if(halo&&lastGlow!==halo){gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N,N,gl.RED,gl.FLOAT,halo);lastGlow=halo;}
+    bind(2,palette);
+    if(lastStyle!==style){
+      tables[style].forEach(([r,g,b],i)=>{const k=i*4;colors[k]=r;colors[k+1]=g;colors[k+2]=b;colors[k+3]=255;});
+      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1025,1,gl.RGBA,gl.UNSIGNED_BYTE,colors);lastStyle=style;
+    }
+    setup(surface,basis,w,h,size);
+    gl.bindVertexArray(mesh);
+    gl.uniform1i(surface.uniform.field,0);gl.uniform1i(surface.uniform.glow,1);gl.uniform1i(surface.uniform.palette,2);
+    gl.uniform1i(surface.uniform.haloOn,Boolean(halo));gl.uniform1i(surface.uniform.water,style==='water');
+    gl.uniform3f(surface.uniform.waterAtRest,...c.map(x=>x/255));
+    gl.uniform3f(surface.uniform.haloColor,...haloColors[style].map(x=>x/255));
+    gl.drawElements(gl.TRIANGLES,elementCount,gl.UNSIGNED_INT,0);
+    ctx.drawImage(canvas,0,0);
+    return true;
+  };
+}
+
+// Portable fallback, also used when an accelerated context is disabled or lost.
+// Draw at up to 960 samples across the original water domain.
+// Painting projected columns preserves near/far occlusion at low elevation.
+const relief=document.createElement('canvas'),reliefCtx=relief.getContext('2d');
+let reliefPixels,packedPixels;
+function drawCPUSurface(ctx,w,h,size,u,style,halo){
+  const [co,si,ct,st]=cameraBasis(),tint=haloColors[style],c=calmColor(style);
+  const L=Math.min(1440,Math.max(900,Math.ceil(1.5*Math.min(w,h))));
+  if(!reliefPixels||relief.width!==L){
+    relief.width=relief.height=L;reliefPixels=reliefCtx.createImageData(L,L);
+    packedPixels=new Uint32Array(reliefPixels.data.buffer);
+  }
+  const half=L/2,scale=L/36,inv=1/DX;
+  const minCol=Math.max(0,Math.floor(half-w*L/(3*size)-2));
+  const maxCol=Math.min(L,Math.ceil(half+w*L/(3*size)+2));
+  const step=Math.min(DX*.80,1/scale),water=style==='water',table=tables[style];
+  const [lx,ly,lz]=fixedLamp;
+  const littleEndian=new Uint8Array(Uint32Array.of(1).buffer)[0]===1;
+  const clamp=x=>Math.min(255,Math.max(0,Math.round(x)));
+  const pack=(r,g,b)=>littleEndian?0xff000000 | b<<16 | g<<8 | r:r<<24 | g<<16 | b<<8 | 255;
+  packedPixels.fill(pack(...c));
+  for(let col=minCol;col<maxCol;col++){
+    const right=(col-half+.5)/scale;
+    let high=17,low=-17;
+    if(Math.abs(si)>1e-8){
+      const a=(co*right-12)/si,b=(co*right+12)/si;
+      high=Math.min(high,Math.max(a,b));low=Math.max(low,Math.min(a,b));
+    }else if(Math.abs(co*right)>12)continue;
+    if(Math.abs(co)>1e-8){
+      const a=(-12-si*right)/co,b=(12-si*right)/co;
+      high=Math.min(high,Math.max(a,b));low=Math.max(low,Math.min(a,b));
+    }else if(Math.abs(si*right)>12)continue;
+    let prevY=-1;
+    for(let depth=high;depth>=low;depth-=step){
+      const x=Math.min(N-1.00001,Math.max(0,inv*(co*right-si*depth+12)));
+      const y=Math.min(N-1.00001,Math.max(0,inv*(si*right+co*depth+12)));
+      const i=x|0,j=y|0,k=j*N+i,p=x-i,q=y-j;
+      const z00=u[k],dx=u[k+1]-z00,dy=u[k+N]-z00,cross=u[k+N+1]-u[k+N]-dx;
+      const z=z00+p*dx+q*(dy+p*cross);
+      const gx=-RELIEF_GAIN*(dx+q*cross)*inv,gy=-RELIEF_GAIN*(dy+p*cross)*inv;
+      const shade=(gx*lx+gy*ly+lz)/Math.sqrt(gx*gx+gy*gy+1)-lz;
+      const value=water ? .14*z+.54*shade : z, light=water?0:51*shade;
+      const color=table[Math.min(1024,Math.max(0,Math.round((value+.45)*1024/.9)))];
+      let glow=0;
+      if(halo){const a=halo[k]*(1-p)+halo[k+1]*p,b=halo[k+N]*(1-p)+halo[k+N+1]*p;glow=a+q*(b-a);}
+      const r=clamp((color[0]+light)*(1-glow)+tint[0]*glow);
+      const g=clamp((color[1]+light)*(1-glow)+tint[1]*glow);
+      const b=clamp((color[2]+light)*(1-glow)+tint[2]*glow);
+      const pixel=pack(r,g,b);
+      const py=Math.round(half-(ct*depth+RELIEF_GAIN*st*z)*scale);
+      if(py<0||py>=L){prevY=-1;continue;}
+      let start=prevY<0?py:prevY;
+      let end=py;
+      if(start>end){start=py;end=prevY;}
+      for(let i=start*L+col,last=end*L+col;i<=last;i+=L)packedPixels[i]=pixel;
+      prevY=py;
+    }
+  }
+  reliefCtx.putImageData(reliefPixels,0,0);
+  ctx.fillStyle=colorString(c);ctx.fillRect(0,0,w,h);
+  const extent=size*1.5;
+  ctx.drawImage(relief,(w-extent)/2,(h-extent)/2,extent,extent);
+}
+function drawSurface(ctx,w,h,size,u,style,halo=null){
+  const field=visualWater(u);
+  if(!gpuTried){
+    gpuTried=true;
+    try{gpuSurface=makeGPUSurface();}catch(e){console.warn('Wave surface rendering uses Canvas fallback:',e);}
+  }
+  let rendered=false;
+  if(gpuSurface){
+    try{rendered=gpuSurface(ctx,w,h,size,field,style,halo);}catch(e){console.warn('Wave surface rendering switched to Canvas fallback:',e);}
+    if(!rendered)gpuSurface=null;
+  }
+  if(!rendered)drawCPUSurface(ctx,w,h,size,field,style,halo);
+  const renderer=rendered?'webgl2':'canvas2d';
+  if(ctx.canvas?.dataset && ctx.canvas.dataset.renderer!==renderer)ctx.canvas.dataset.renderer=renderer;
+}
+let cameraDirty=false;
+function bindCamera(){
+  const fingers=new Map();
+  let pending=0,dragDirection=1,firstMove=false;
+  function change(yaw,tilt,zoom){
+    if(busy)return;
+    camera.yaw=((yaw%360)+360)%360;
+    camera.tilt=Math.max(0,Math.min(86,tilt));
+    camera.zoom=Math.max(.7,Math.min(4,zoom));
+    cameraDirty=true;
+    if(!pending)pending=requestAnimationFrame(()=>{pending=0;if(!busy&&!playing&&cameraDirty)render(current);});
+  }
+  function reset(){change(0,0,1);}
+  $('overhead').onclick=reset;
+  $('oblique').onclick=()=>change(camera.yaw,78,camera.zoom);
+  view.ondblclick=reset;
+  view.onpointerdown=e=>{
+    if(busy||e.button!==0||fingers.size>=2)return;
+    firstMove=true;dragDirection=1;
+    view.focus({preventScroll:true});view.setPointerCapture(e.pointerId);
+    fingers.set(e.pointerId,[e.clientX,e.clientY]);view.classList.add('dragging');
+  };
+  function distance(){const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1]);}
+  view.onpointermove=e=>{
+    const old=fingers.get(e.pointerId);
+    if(!old||busy)return;
+    const pinch=fingers.size===2?distance():0;
+    fingers.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pinch>0){change(camera.yaw,camera.tilt,camera.zoom*distance()/pinch);return;}
+    const width=Math.max(320,view.clientWidth),height=Math.max(200,view.clientHeight);
+    if(firstMove&&e.clientY!==old[1]){
+      if(camera.tilt===0&&e.clientY<old[1])dragDirection=-1;
+      firstMove=false;
+    }
+    const tilt=camera.tilt+dragDirection*(e.clientY-old[1])*155/height;
+    change(camera.yaw+(e.clientX-old[0])*330/width,tilt,camera.zoom);
+  };
+  view.onpointerup=view.onpointercancel=view.onlostpointercapture=e=>{
+    fingers.delete(e.pointerId);if(!fingers.size)view.classList.remove('dragging');
+  };
+  view.addEventListener('wheel',e=>{
+    if(busy||e.ctrlKey||e.metaKey)return;
+    e.preventDefault();
+    const dy=e.deltaY*(e.deltaMode===1?18:e.deltaMode===2?240:1);
+    change(camera.yaw,camera.tilt,camera.zoom*Math.exp(-Math.max(-300,Math.min(300,dy))*.0014));
+  },{passive:false});
+  view.onkeydown=e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    const {yaw,tilt,zoom}=camera;
+    switch(e.key){
+      case 'ArrowLeft':change(yaw-10,tilt,zoom);break;
+      case 'ArrowRight':change(yaw+10,tilt,zoom);break;
+      case 'ArrowUp':change(yaw,tilt-5,zoom);break;
+      case 'ArrowDown':change(yaw,tilt+5,zoom);break;
+      case '+':case '=':change(yaw,tilt,zoom*1.1);break;
+      case '-':change(yaw,tilt,zoom/1.1);break;
+      case '0':case 'Home':reset();break;
+      default:return;
+    }
+    e.preventDefault();
+  };
+}
 </script><script>const $=id=>document.getElementById(id);
-let spec={id:4,points:[]},wave,current=0,playing=false,busy=false,cancelled=false;
+let spec={id:0,points:[]},wave,current=0,playing=false,busy=false,cancelled=false;
 const sizes={wide:[1280,720],tall:[720,1280],square:[960,960],classic:[1024,768],portrait:[768,1024]};
 const palettes={
   field:[[150,153,244],[75,95,154],[16,45,48],[27,113,102],[91,212,161],[218,247,168]],
@@ -212,8 +552,38 @@ for(const [key,colors] of Object.entries(palettes)){
 }
 function canvas(w,h=w){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 const view=$('view'), buffer=canvas(N),thumbnail=canvas(84);
-function fieldImage(u,c){
-  const style=$('style').value,table=tables[style],ctx=c.getContext('2d'),im=ctx.createImageData(N,N);
+// Purely visible soft edge for cut-out presets: never added to wave.start or wave.u.
+const sourceTint={field:[48,143,109],water:[51,136,111],ink:[122,127,123],thermal:[210,146,104]};
+const auraWeights=Array.from({length:15},(_,i)=>Math.exp(-.5*((i-7)/2.65)**2));
+const auraWeightSum=auraWeights.reduce((a,b)=>a+b,0);
+let startAura=null;
+function makeStartAura(id,u){
+  if(id!==HEART&&id!==HUMAN&&id!==URCHIN)return null;
+  const halo=new Float32Array(N*N), tmp=new Float32Array(N*N);
+  let minX=N,minY=N,maxX=-1,maxY=-1;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(u[y*N+x]>.001){
+    minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+    minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+  }
+  const left=Math.max(7,minX-7),right=Math.min(N-8,maxX+7);
+  for(let y=minY;y<=maxY;y++)for(let x=left;x<=right;x++){
+    const k=y*N+x;let v=0;
+    for(let d=-7;d<=7;d++)v+=auraWeights[d+7]*u[k+d];
+    tmp[k]=v/auraWeightSum;
+  }
+  const top=Math.max(7,minY-7),bottom=Math.min(N-8,maxY+7);
+  for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+    const k=y*N+x;
+    const outside=1-Math.min(1,1.8*u[k]);
+    if(outside<.01)continue;
+    let v=0;
+    for(let d=-7;d<=7;d++)v+=auraWeights[d+7]*tmp[k+d*N];
+    halo[k]=Math.min(.36, .94*outside*v/auraWeightSum);
+  }
+  return halo;
+}
+function fieldImage(u,c,halo=null){
+  const style=$('style').value,table=tables[style], tint=sourceTint[style],ctx=c.getContext('2d'),im=ctx.createImageData(N,N);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     const k=(N-1-j)*N+i,p=4*(j*N+i);
     let value=u[k];
@@ -221,38 +591,49 @@ function fieldImage(u,c){
       value=.14*u[k]+2.5*(u[k+1]-u[k-1]) + 1.8*(u[k+N]-u[k-N]);
     }
     const color=table[Math.max(0,Math.min(1024,Math.round((value+.45)*1024/.9)))];
-    im.data[p]=color[0];im.data[p+1]=color[1];im.data[p+2]=color[2];im.data[p+3]=255;
+    const a=halo?halo[k]:0;
+    im.data[p]=color[0]+a*(tint[0]-color[0]);
+    im.data[p+1]=color[1]+a*(tint[1]-color[1]);
+    im.data[p+2]=color[2]+a*(tint[2]-color[2]);
+    im.data[p+3]=255;
   }
   ctx.putImageData(im,0,0);
 }
 function refreshLook(){
   const [width,height]=sizes[$('aspect').value];view.width=width;view.height=height;
-  fieldImage(wave.start,buffer);thumbnail.getContext('2d').drawImage(buffer,168,168,84,84,0,0,84,84);
+  fieldImage(wave.start,buffer,startAura);thumbnail.getContext('2d').drawImage(buffer,168,168,84,84,0,0,84,84);
   const style=$('style').value,bar=document.createElement('span');bar.className='bar';
+  view.parentElement.style.backgroundColor='rgb('+palettes[style][2].join(',')+')';
   bar.style.background='linear-gradient(to right,'+palettes[style].map(c=>'rgb('+c.join(',')+')').join(',')+')';
   $('legend').replaceChildren(...(style==='water'?['水面侧光 · 亮暗表示模拟光照']:['位移 η　波谷',bar,'波峰　±0.45']));
 }
-function buildWave(){wave=new Wave(spec.id,spec.points);$('shape').value=spec.id;refreshLook();}
+function syncShapeControl(){
+  const custom=spec.id===DRAWN;
+  $('shape').value=custom?'':String(spec.id);
+  $('shape-custom').hidden=!custom;
+}
+function setWave(nextWave){
+  wave=nextWave;
+  startAura=makeStartAura(spec.id,wave.start);
+  syncShapeControl();
+}
+function buildWave(){setWave(new Wave(spec.id,spec.points));refreshLook();}
 function render(n){
+  cameraDirty=false;
   current=n;$('time').value=n;$('clock').textContent='t* '+(n*DT).toFixed(2);
-  wave.seek(n);fieldImage(wave.u,buffer);
-  const g=view.getContext('2d'),{width:w,height:h}=view,size=Math.min(w,h),unit=size/24;
+  wave.seek(n);
+  const g=view.getContext('2d'),{width:w,height:h}=view,size=Math.min(w,h)*camera.zoom;
   g.fillStyle='rgb('+palettes[$('style').value][2].join(',')+')';g.fillRect(0,0,w,h);
-  g.drawImage(buffer,(w-size)/2,(h-size)/2,size,size);
-  let msg='';
-  if($('overlay').checked && n>=Math.round(1/DT) && n<=Math.round(7.5/DT)){
-    const m=measure(wave);g.fillStyle='#f59f23';
-    for(const [x,y] of m.points)g.fillRect(w/2+x*unit-1,h/2-y*unit-1,2,2);
-    if(m.mean){
-      g.beginPath();g.setLineDash([6,5]);g.strokeStyle='#ffffff';g.lineWidth=2;g.arc(w/2,h/2,m.mean*unit,0,2*Math.PI);g.stroke();g.setLineDash([]);
-      msg='平均半径 '+m.mean.toFixed(3)+'　σ '+m.sd.toFixed(3)+'　A '+(100*m.ratio).toFixed(2)+'%';
-    }else msg='检出 '+m.points.length+'/360 个方向';
-  }else if($('overlay').checked)msg='测量区间为 t* = 1 至 7.5';
-  $('metric').textContent=msg||names[spec.id]+'　·　'+w+' × '+h;
+  if(camera.tilt===0){
+    fieldImage(visualWater(wave.u),buffer,n===0?startAura:null);
+    g.save();g.translate(w/2,h/2);g.rotate(camera.yaw*Math.PI/180);
+    g.drawImage(buffer,-size/2,-size/2,size,size);g.restore();
+  }else drawSurface(g,w,h,size,wave.u,$('style').value,n===0?startAura:null);
+  $('angle').textContent='俯角 '+Math.round(90-camera.tilt)+'° · 方位 '+(Math.round(camera.yaw)%360)+'° · '+camera.zoom.toFixed(1)+'×';
+  $('metric').textContent=names[spec.id]+'　·　'+(camera.tilt?'斜视投影，波高已放大。':'俯视图　·　'+w+' × '+h);
   g.fillStyle='#10292be8';g.fillRect(16,16,106,127);g.drawImage(thumbnail,21,21,96,96);g.fillStyle='#e5eee8';g.font='15px sans-serif';g.fillText('初始形状 ×5',25,136);
   g.font='18px sans-serif';const label=names[spec.id]+'　t* '+(n*DT).toFixed(2);
   const tw=g.measureText(label).width;g.fillStyle='#10292be8';g.fillRect(w-tw-40,h-42,tw+24,31);g.fillStyle='#fff';g.fillText(label,w-tw-28,h-20);
-  if(msg){g.font='16px sans-serif';g.fillStyle='#10292be8';g.fillRect(12,h-42,g.measureText(msg).width+20,31);g.fillStyle='#fff';g.fillText(msg,22,h-20);}
 }
 function stop(){playing=false;$('play').textContent='播放';}
 let lastWall=0,fraction=0,loop=0;
@@ -263,7 +644,7 @@ function play(){
     if(!playing||token!==loop)return;
     fraction+=Math.min(.15,(now-lastWall)/1000)*Number($('speed').value)/DT;lastWall=now;
     const steps=Math.floor(fraction);fraction-=steps;
-    if(steps)render(Math.min(LAST,current+steps));
+    if(steps||cameraDirty)render(Math.min(LAST,current+steps));
     if(current===LAST)stop();else requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
@@ -285,8 +666,17 @@ async function exportVideo(){
   finally{controls.forEach(el=>el.disabled=false);busy=false;document.body.classList.remove('exporting');$('cancel').hidden=true;render(before);}
 }
 function guard(fn){return (...args)=>{if(!busy)return fn(...args);};}
-$('shape').innerHTML=names.map((s,k)=>'<option value="'+k+'">'+s+'</option>').join('');
-$('shape').onchange=guard(e=>{const id=Number(e.target.value);if(id===DRAWN){e.target.value=spec.id;openEditor();return;}stop();spec={id,points:[]};buildWave();render(0);});
+for(const [id,name] of names.entries()){
+  if(id===DRAWN)continue;
+  const option=document.createElement('option');
+  option.value=String(id);option.textContent=name;
+  $('shape').append(option);
+}
+$('shape').onchange=guard(e=>{
+  const value=e.target.value,id=Number(value);
+  if(!value||id===DRAWN||!Number.isInteger(id)||!Object.hasOwn(names,id)){syncShapeControl();return;}
+  stop();spec={id,points:[]};buildWave();render(0);
+});
 $('draw').onclick=guard(openEditor);
 for(const id of ['style','aspect'])$(id).onchange=guard(()=>{refreshLook();render(current);});
 buildWave();
@@ -336,16 +726,18 @@ pad.onpointerup=e=>{
 $('apply').onclick=()=>{if(!ready)return;spec={id:DRAWN,points};buildWave();render(0);$('editor').close();};
 $('clear').onclick=clearPad;$('close').onclick=()=>$('editor').close();
 $('play').onclick=play;$('replay').onclick=guard(()=>{stop();render(0);play();});
+$('near').onclick=guard(()=>{stop();render(Math.round(1.25/DT));});
+$('far').onclick=guard(()=>{stop();render(Math.round(7.49/DT));});
 $('time').max=LAST;$('time').oninput=guard(e=>{stop();render(+e.target.value);});
-$('overlay').onchange=guard(()=>render(current));$('mp4').onclick=exportVideo;$('cancel').onclick=()=>cancelled=true;
+$('mp4').onclick=exportVideo;$('cancel').onclick=()=>cancelled=true;
 $('png').onclick=guard(()=>{const out=view;out.toBlob(b=>b&&saveBlob(b,'ripple-frame.png'));});
-$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:3,spec,style:$('style').value,aspect:$('aspect').value,step:current,overlay:$('overlay').checked,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
+$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:3,camera,spec,style:$('style').value,aspect:$('aspect').value,step:current,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
 $('load').onclick=guard(()=>$('file').click());
 $('file').onchange=async e=>{
   try{
     const file=e.target.files[0];if(!file)return;if(file.size>1500000)throw Error();
     const v=JSON.parse(await file.text()),twoPanels=v.version===1 && v.specs?.length===2;
-    if((!twoPanels && (![2,3].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed)||typeof v.overlay!=='boolean')throw Error();
+    if((!twoPanels && (![2,3].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed))throw Error();
     const selected=twoPanels?v.specs[1]:v.spec;
     if(!selected||!Number.isInteger(selected.id)||!Object.hasOwn(names,selected.id)
       ||!Array.isArray(selected.points)||selected.points.length>MAX_DRAW_POINTS
@@ -353,9 +745,12 @@ $('file').onchange=async e=>{
     const retired=v.version<3 && selected.id===URCHIN;
     const next=retired?{id:0,points:[]}:selected;
     const loadedWave=new Wave(next.id,next.points);
-    stop();spec=next;wave=loadedWave;$('shape').value=spec.id;
+    const c=v.camera;
+    if(c && (![c.yaw,c.tilt,c.zoom].every(Number.isFinite)||c.zoom<.7||c.zoom>4||c.tilt<0||c.tilt>86||c.yaw<0||c.yaw>=360))throw Error();
+    Object.assign(camera,c?{yaw:c.yaw,tilt:c.tilt,zoom:c.zoom}:{yaw:0,tilt:0,zoom:1});
+    stop();spec=next;setWave(loadedWave);
     $('aspect').value=twoPanels?'wide':v.aspect;$('style').value=twoPanels?'field':v.style;
-    refreshLook();$('overlay').checked=v.overlay;$('speed').value=v.speed==='0.25'?'.25':v.speed;render(v.step);
+    refreshLook();$('speed').value=v.speed==='0.25'?'.25':v.speed;render(v.step);
     const message=twoPanels?'旧版配置已载入，显示原右侧实验。':'实验配置已载入。';
     notice(message+(retired?' 已移除的预设已换成圆形。':''));
   }catch{notice('无法载入：请选择本模拟器保存的有效配置。');}finally{e.target.value='';}
@@ -364,5 +759,7 @@ $('present').onclick=guard(async()=>{document.body.classList.add('present');try{
 $('leave').onclick=()=>{document.body.classList.remove('present');if(document.fullscreenElement)document.exitFullscreen();};
 document.onfullscreenchange=()=>{if(!document.fullscreenElement)document.body.classList.remove('present');};
 document.onkeydown=e=>{if(busy||$('editor').open)return;if(e.code==='Space' && !['BUTTON','INPUT','SELECT','SUMMARY'].includes(e.target.tagName)){e.preventDefault();play();}if(e.key==='Escape')document.body.classList.remove('present');};
-render(Math.round(4/DT));
+bindCamera();
+render(0);
 </script></html>
+

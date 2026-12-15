@@ -1,7 +1,7 @@
 // Senados (2026), Phys. Educ. 61 055049. Coordinates increase upward.
 const N=420, DX=24/(N-1), DT=.3*DX, LAST=Math.round(10/DT);
-const HEART=1, URCHIN=5, DRAWN=6;
-const names=['圆形','心形','三瓣形','细长椭圆','五角星形','海胆形','手绘轮廓'];
+const HEART=1, URCHIN=5, DRAWN=6, HUMAN=7;
+const names=['圆形','心形','三瓣形','细长椭圆','五角星形','海胆形','手绘轮廓','人形'];
 const DRAW_RADIUS=2.4, MAX_DRAW_POINTS=16000;
 const coord=i=>-12+i*DX;
 const damping=new Float64Array(N*N);
@@ -21,6 +21,38 @@ const urchin=Array.from({length:spineCount},(_,i)=>{
   return [[a-.11,.92],[a,tip],[a+.11,.92]].map(([angle,r])=>
     [r*Math.cos(angle),r*Math.sin(angle)]);
 }).flat();
+
+// An in-plane silhouette (arms out, legs apart), not an impact model.
+const silhouetteSide=[
+ [0,2.08],[.23,2.02],[.36,1.88],[.40,1.65],[.33,1.46],[.18,1.34],
+ [.17,1.18],[.39,1.14],[.79,1.05],[1.18,1.10],[1.53,1.16],[1.66,1.13],
+ [1.70,1.02],[1.64,.93],[1.36,.85],[1.10,.80],[.79,.78],[.47,.83],
+ [.39,.47],[.42,.19],[.60,-.30],[.76,-.85],[.91,-1.38],[1.02,-1.70],
+ [.98,-1.83],[.76,-1.87],[.63,-1.77],[.50,-1.41],[.34,-.98],[.20,-.58],[0,-.32]
+];
+const humanSource=(()=>{
+ const points=silhouetteSide.concat(silhouetteSide.slice(1,-1).reverse().map(([x,y])=>[-x,y]));
+ let area2=0,cy=0;
+ for(let i=0;i<points.length;i++){
+  const [x,y]=points[i],[a,b]=points[(i+1)%points.length],c=x*b-a*y;
+  area2+=c;cy+=(y+b)*c;
+ }
+ cy/=3*area2;
+ const scale=Math.sqrt((Math.PI*1.2**2*Math.sqrt(Math.log(2)))/(Math.abs(area2)/2));
+ return points.map(([x,y])=>[scale*x,scale*(y-cy)]);
+})();
+function humanField(){
+ let a=outlineField(humanSource),b=new Float64Array(a.length);
+ // A grid-scale edge transition suppresses raster ringing without blurring the artwork itself.
+ for(let p=0;p<2;p++){
+  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
+   const k=j*N+i;
+   b[k]=(4*a[k]+a[k-1]+a[k+1]+a[k-N]+a[k+N])/8;
+  }
+  [a,b]=[b,a];
+ }
+ return a;
+}
 
 function outlineField(points){
   if(points.length<3)throw Error('请画出有面积的轮廓。');
@@ -55,6 +87,7 @@ function outlineField(points){
   return field;
 }
 function initial(id,points=[]){
+  if(id===HUMAN)return humanField();
   if(id===HEART)return outlineField(heart);
   if(id===URCHIN)return outlineField(urchin);
   if(id===DRAWN)return outlineField(points);
@@ -123,3 +156,4 @@ function measure(w){
   const sd=Math.sqrt(radii.reduce((s,r)=>s+(r-mean)**2,0)/360);
   return {points,mean,sd,ratio:sd/mean};
 }
+
