@@ -1,7 +1,7 @@
 // Senados (2026), Phys. Educ. 61 055049. Coordinates increase upward.
 const N=420, DX=24/(N-1), DT=.3*DX, LAST=Math.round(10/DT);
-const HEART=1, URCHIN=5, DRAWN=6, HUMAN=7;
-const names=['圆形','心形','三瓣形','细长椭圆','五角星形','海胆形','手绘轮廓','人形'];
+const HEART=1, URCHIN=5, DRAWN=6, HUMAN=7, TRIANGLE=8, SQUARE=9;
+const names=['圆形','心形','三瓣形','细长椭圆','五角星形','海胆形','手绘轮廓','人形','三角形','正方形'];
 const DRAW_RADIUS=2.4, MAX_DRAW_POINTS=16000;
 const coord=i=>-12+i*DX;
 const damping=new Float64Array(N*N);
@@ -87,6 +87,8 @@ function outlineField(points){
   return field;
 }
 function initial(id,points=[]){
+  if(id===TRIANGLE)return outlineField([[0,1.71],[-1.481,-.855],[1.481,-.855]]);
+  if(id===SQUARE)return outlineField([[-.98,-.98],[.98,-.98],[.98,.98],[-.98,.98]]);
   if(id===HUMAN)return humanField();
   if(id===HEART)return outlineField(heart);
   if(id===URCHIN)return outlineField(urchin);
@@ -112,8 +114,56 @@ function initial(id,points=[]){
   for(let k=0;k<field.length;k++) field[k]/=max;
   return field;
 }
+// Dimensionless linear shallow-water model. Bed is static during each run.
+const floors={flat:'平底',square:'方形波纹底',triangle:'三角形波纹底',heart:'心形波纹底'};
+const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
+const bedCache=new Map();
+function travelGradient(){
+  // Construct a smooth target travel-time field; invert |grad T|² to depth.
+  // Never used as a mask on wave height or in the renderer.
+  const radius=[.56,.85,1.04,1.11,1.12,1.07,.99,.92,.87,.85,.87,.94,1.14];
+  const a=new Float64Array(N*N),tmp=new Float64Array(N*N),sig=.39/DX;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+    const x=coord(i),y=coord(j),r=Math.hypot(x,y),p=Math.atan2(Math.abs(x),y)*12/Math.PI;
+    const b=Math.min(11,Math.floor(p)),q=radius[b]+(p-b)*(radius[b+1]-radius[b]);
+    a[j*N+i]=r*(1+smooth((r-1)/4)*(1/q-1));
+  }
+  const weights=Array.from({length:Math.ceil(3*sig)+1},(_,i)=>Math.exp(-i*i/(2*sig*sig)));
+  const norm=2*weights.reduce((s,v)=>s+v,0)-1;
+  function blur(src,dst,step){
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+      const k=j*N+i,lo=step===1?i:j,hi=N-1-lo;
+      let t=src[k];
+      for(let d=1;d<weights.length;d++) t+=weights[d]*(src[k-step*Math.min(d,lo)]+src[k+step*Math.min(d,hi)]);
+      dst[k]=t/norm;
+    }
+  }
+  blur(a,tmp,1);blur(tmp,a,N);
+  return a;
+}
+function terrain(key){
+ if(bedCache.has(key))return bedCache.get(key);
+ const h=new Float32Array(N*N).fill(1),tx=new Float32Array(N*N),ty=new Float32Array(N*N);
+ const travel=key==='heart'?travelGradient():null;
+ if(key!=='flat')for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
+   const x=coord(i),y=coord(j),r=Math.hypot(x,y),k=j*N+i;
+   let v;
+   if(travel){
+     const gx=(travel[k+1]-travel[k-1])/(2*DX),gy=(travel[k+N]-travel[k-N])/(2*DX);
+     v=Math.max(.085,Math.min(2.5,1/(gx*gx+gy*gy)));
+   }else{
+     const sq=key==='square',sector=2*Math.PI/(sq?4:3);
+     const theta=Math.atan2(x,y)-(sq?Math.PI/4:0);
+     const d=r*Math.sin(theta-sector*Math.round(theta/sector));
+     v=(sq?1:.85)*(.64+(sq ? .95 : 2.15)*Math.exp(-((d/(sq?1.14:1.22))**2)));
+   }
+   h[k]=1+smooth((r-.75)/2)*(v-1);
+ }
+ for(let k=0;k<h.length-N;k++){tx[k]=.5*(h[k]+h[k+1]);ty[k]=.5*(h[k]+h[k+N]);}
+ const bed={h,tx,ty};bedCache.set(key,bed);return bed;
+}
 class Wave{
-  constructor(id,points){
+  constructor(id,points,floor=$('floor').value){this.floor=floor;this.bed=terrain(floor);
     this.start=initial(id,points); this.checkpoints=new Map();this.reset();
   }
   reset(){this.u=this.start.slice();this.prev=new Float64Array(N*N);this.next=new Float64Array(N*N);this.n=0;}
@@ -125,9 +175,10 @@ class Wave{
       }else this.reset();
     }
     while(this.n<target){
-      const {u,prev,next}=this,first=this.n===0;
+      const {u,prev,next}=this,first=this.n===0,{tx,ty}=this.bed,flat=this.floor==="flat";
       for(let j=1;j<N-1;j++) for(let k=j*N+1,end=(j+1)*N-1;k<end;k++){
-        const lap=u[k+N]+u[k-N]+u[k+1]+u[k-1]-4*u[k];
+        const lap=flat?u[k+N]+u[k-N]+u[k+1]+u[k-1]-4*u[k]:
+          tx[k]*(u[k+1]-u[k])+tx[k-1]*(u[k-1]-u[k])+ty[k]*(u[k+N]-u[k])+ty[k-N]*(u[k-N]-u[k]);
         next[k]=first?u[k]+.045*lap:(2*u[k]-(1-damping[k])*prev[k]+.09*lap)/(1+damping[k]);
       }
       this.prev=u;this.u=next;this.next=prev;this.n++;

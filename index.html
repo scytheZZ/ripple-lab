@@ -9,13 +9,26 @@
 .camerabar button{font-size:13px;border:1px solid #62827b;background:transparent;color:#f0fff6;padding:5px 11px}.camerabar button:hover{background:#244c49}
 #angle{font-variant-numeric:tabular-nums;color:#adedd5;white-space:nowrap}.hints svg{flex:none}.present .camerabar{display:none}
 @media(max-width:700px){.panelhead{gap:7px 10px}.camerabar{padding:8px 10px;gap:7px}.angles{width:100%;justify-content:flex-start;gap:6px}.camerabar button{padding:5px 8px}.hints{gap:6px}.camerabar,.camerabar button{font-size:12px}.timeline{gap:7px}.timeline button,.timeline select{padding:6px 9px}.timeline input{flex-basis:60%}}
+ .bedbar,.bedbar label{display:flex;align-items:center;gap:8px}
+.bedbar{flex-wrap:wrap;gap:8px 24px;padding:8px 16px;color:#315b50;background:#eff6f1;border-top:1px solid #dce8e0;font-size:14px}
+.bedbar[hidden],.present .bedbar{display:none}
+.bedbar input{margin:0;cursor:pointer}
+.bedbar input[type=checkbox]{width:16px;height:16px}
+.bedbar input[type=range]{width:clamp(90px,16vw,190px)}
+.bedbar output{font-variant-numeric:tabular-nums;min-width:4ch}
+.bedbar:has(input:disabled) .fade-control{opacity:.6}
+.bedbar small{margin-left:auto;color:#58756b;font-size:13px}
+@media(max-width:560px){.bedbar{padding:8px;gap:8px 12px;font-size:13px}.bedbar small{display:none}.bedbar label{gap:5px}}
 </style>
 <main><header><div class="intro"><span class="logo" aria-hidden="true"></span><div><h1>波纹实验室</h1><p>换个形状落水，看看波纹会变成什么样。</p></div></div><div class="actions"><button id="present">全屏演示</button><button id="png">保存 PNG</button><button class="primary" id="mp4">导出 MP4</button></div></header>
-<section class="experiments"><article class="panel"><div class="panelhead"><div class="shape-group"><label>初始形状 <select id="shape"><option value="" disabled hidden>选择预设</option></select></label><span id="shape-custom" class="shape-custom" role="status" hidden>当前：手绘</span><button id="draw" aria-haspopup="dialog" aria-controls="editor">手绘</button></div><div class="shape-group"><label>池底 <select id="floor"><option value="flat">平底</option><option value="square">方形波纹底</option><option value="triangle">三角形波纹底</option><option value="heart">心形波纹底</option></select></label></div><label>视觉风格 <select id="style"><option value="field">青绿位移图</option><option value="water">水面侧光</option><option value="ink">黑白墨纹</option><option value="thermal">冷暖色谱</option></select></label><label>画幅 <select id="aspect"><option value="wide">16:9 横屏</option><option value="tall">9:16 竖屏</option><option value="square">1:1 方形</option><option value="classic">4:3 横屏</option><option value="portrait">3:4 竖屏</option></select></label></div><div class="stage"><canvas id="view" class="view" tabindex="0" aria-label="水波模拟画框，拖拽或按方向键调整镜头，双击或按 0 回到俯视，空格播放暂停"></canvas></div><div class="camerabar"><span class="hints"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>拖动旋转与俯仰 · 滚轮或双指缩放</span><div class="angles"><output id="angle"></output><button id="oblique">低角度</button><button id="overhead">回到俯视</button></div></div><output id="metric" class="metrics"></output></article></section><button id="leave">退出演示</button>
+<section class="experiments"><article class="panel"><div class="panelhead"><div class="shape-group"><label>初始形状 <select id="shape"><option value="" disabled hidden>选择预设</option></select></label><span id="shape-custom" class="shape-custom" role="status" hidden>当前：手绘</span><button id="draw" aria-haspopup="dialog" aria-controls="editor">手绘</button></div><div class="shape-group"><label>池底 <select id="floor"><option value="flat">平底</option><option value="square">方形波纹底</option><option value="triangle">三角形波纹底</option><option value="heart">心形波纹底</option></select></label></div><label>视觉风格 <select id="style"><option value="field">青绿位移图</option><option value="water">水面侧光</option><option value="ink">黑白墨纹</option><option value="thermal">冷暖色谱</option></select></label><label>画幅 <select id="aspect"><option value="wide">16:9 横屏</option><option value="tall">9:16 竖屏</option><option value="square">1:1 方形</option><option value="classic">4:3 横屏</option><option value="portrait">3:4 竖屏</option></select></label></div><div class="bedbar" id="bedControls" hidden>
+<label><input id="showBed" type="checkbox" checked>显示池底</label>
+<label class="fade-control">透明度 <input id="bedTransparency" type="range" min="0" max="100" value="45" aria-label="池底透明度"><output id="bedPercent" for="bedTransparency">45%</output></label>
+<small>浅区偏亮 · 深槽偏暗</small></div><div class="stage"><canvas id="view" class="view" tabindex="0" aria-label="水波模拟画框，拖拽或按方向键调整镜头，双击或按 0 回到俯视，空格播放暂停"></canvas></div><div class="camerabar"><span class="hints"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>拖动旋转与俯仰 · 滚轮或双指缩放</span><div class="angles"><output id="angle"></output><button id="oblique">低角度</button><button id="overhead">回到俯视</button></div></div><output id="metric" class="metrics"></output></article></section><button id="leave">退出演示</button>
 <section class="card"><div class="timeline"><button class="primary" id="play">播放</button><button id="replay">重播</button><button id="near">看近处</button><button id="far">看远处</button><select aria-label="播放速度" id="speed"><option value=".25">¼ 倍速</option><option value=".5">½ 倍速</option><option value="1" selected>1 倍速</option><option value="2">2 倍速</option></select><input aria-label="无量纲时间" type="range" id="time" min="0" value="0"><output id="clock"></output></div>
 <div class="tools"><div class="legend" id="legend"></div></div></section>
 <div id="status" class="readout" role="status"></div><button hidden id="cancel">取消导出</button>
-<details class="card"><summary>实验配置与模型说明</summary><p>建议先选圆形，切换池底后点击「看远处」。计算采用 420 × 420 网格，零初速度。平底沿用原版恒定波速，异形底用线性浅水方程 ηₜₜ = ∇·(h∇η) 实时演化。方形和三角形用放射状深槽，心形用目标走时梯度估算相对水深。不同石头的结果会有差异。这里未计入色散、表面张力与真实入水冲击。边缘设有吸收层。时间 t* 和空间坐标均无量纲。</p><p>横拖旋转，竖拖改变俯角，双击画面或按 0 回到正俯视。镜头只改变观察方向，不改变波纹。斜视时以正交投影显示同一水面的起伏，波高为便于观察适当放大，圆形在斜视下也会显得扁。要判断波纹是否变圆，请切回俯视。</p><p>手绘轮廓会自动闭合，并按轮廓在每个网格单元内的覆盖比例生成初始隆起。部分初始形状的柔光轮廓仅供辨认，不参与计算。</p><p class="minor">模型来源 · K. M. Senados, Physics Education 61, 055049 (2026)，论文及配套教学 notebook。默认从正俯视展示圆形初始扰动。人形表示双臂展开、双腿分开、正面平拍时，水面同时受到的一片近似人形扰动；没有计算真实入水接触、体积、姿态变化或飞溅。</p><button id="save">保存实验配置</button> <button id="load">载入配置</button><input id="file" type="file" accept=".json" hidden></details></main>
+<details class="card"><summary>实验配置与模型说明</summary><p>异形池底的明暗由实际计算水深和坡度生成，斜视时池底起伏按示意比例显示。透明度越高，池底越淡。显示设置只改变画面，也会应用于导出的图片和视频。建议先选圆形，切换池底后点击「看远处」。计算采用 420 × 420 网格，零初速度。平底沿用原版恒定波速，异形底用线性浅水方程 ηₜₜ = ∇·(h∇η) 实时演化。方形和三角形用放射状深槽，心形用目标走时梯度估算相对水深。不同石头的结果会有差异。这里未计入色散、表面张力与真实入水冲击。边缘设有吸收层。时间 t* 和空间坐标均无量纲。</p><p>横拖旋转，竖拖改变俯角，双击画面或按 0 回到正俯视。镜头只改变观察方向，不改变波纹。斜视时以正交投影显示同一水面的起伏，波高为便于观察适当放大，圆形在斜视下也会显得扁。要判断波纹是否变圆，请切回俯视。</p><p>手绘轮廓会自动闭合，并按轮廓在每个网格单元内的覆盖比例生成初始隆起。部分初始形状的柔光轮廓仅供辨认，不参与计算。</p><p class="minor">模型来源 · K. M. Senados, Physics Education 61, 055049 (2026)，论文及配套教学 notebook。默认从正俯视展示圆形初始扰动。人形表示双臂展开、双腿分开、正面平拍时，水面同时受到的一片近似人形扰动；没有计算真实入水接触、体积、姿态变化或飞溅。</p><button id="save">保存实验配置</button> <button id="load">载入配置</button><input id="file" type="file" accept=".json" hidden></details></main>
 <dialog id="editor"><h2>手绘初始扰动</h2><p id="hint">在中央画一个轮廓，松手后自动闭合。</p><canvas id="pad" width="360" height="360" aria-label="手绘画布"></canvas><div class="actions"><button id="close">取消</button><button id="clear">重画</button><button id="apply" class="primary" disabled>应用到实验</button></div></dialog>
 <script>// Senados (2026), Phys. Educ. 61 055049. Coordinates increase upward.
 const N=420, DX=24/(N-1), DT=.3*DX, LAST=Math.round(10/DT);
@@ -583,6 +596,74 @@ function bindCamera(){
     e.preventDefault();
   };
 }
+
+// Static bed relief is independent of the wave solver. Cache both the lighting
+// and the camera projection, so playback needs only one additional blit.
+const bedLighting=new WeakMap();
+function shadeBed(bed){
+  if(bedLighting.has(bed))return bedLighting.get(bed);
+  const {h}=bed, tone=new Float32Array(h.length);
+  let lo=Infinity,hi=-Infinity;
+  for(const d of h){lo=Math.min(lo,d);hi=Math.max(hi,d);}
+  const span=Math.max(hi-lo,1e-6);
+  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
+    const k=j*N+i;
+    const gx=h[k+1]-h[k-1],gy=h[k+N]-h[k-N];
+    const light=Math.tanh((-.8*gx+.6*gy)/(DX*span));
+    tone[k]=Math.max(-1,Math.min(1,.79-1.74*(h[k]-lo)/span+.68*light));
+  }
+  bedLighting.set(bed,tone);
+  return tone;
+}
+const bedLayer=document.createElement('canvas');
+bedLayer.width=bedLayer.height=640;
+const bedCtx=bedLayer.getContext('2d'),bedPixels=bedCtx.createImageData(640,640);
+let bedProjectionKey='';
+function projectBed(wave,style){
+  const key=[wave.floor,camera.yaw,camera.tilt,style].join('/');
+  if(key===bedProjectionKey)return;
+  const [co,si,ct,st]=cameraBasis(),tone=shadeBed(wave.bed),h=wave.bed.h;
+  const L=bedLayer.width,scale=L/24,data=bedPixels.data;
+  const gain=style==='field' ? 1 : style==='water' ? .53 : .64;
+  data.fill(0);
+  // Sweep each column from far to near. The same camera basis projects
+  // the water, with negative height here for the submerged terrain.
+  for(let col=0;col<L;col++){
+    const right=(col+.5)/scale-12;
+    const bound=Math.sqrt(144-right*right);
+    let prev=-1;
+    for(let d=bound;d>=-bound;d-=1/scale){
+      const x=(co*right-si*d+12)/DX,y=(si*right+co*d+12)/DX;
+      const i=x|0,j=y|0,k=i+j*N,p=x-i,q=y-j;
+      const a=(1-p)*(1-q),b=p*(1-q),c=(1-p)*q,e=p*q;
+      const depth=a*h[k]+b*h[k+1]+c*h[k+N]+e*h[k+N+1];
+      const py=Math.floor(L/2-scale*(ct*d-st*(.22+.54*depth)));
+      if(py<0||py>=L){prev=-1;continue;}
+      const t=a*tone[k]+b*tone[k+1]+c*tone[k+N]+e*tone[k+N+1];
+      const alpha=255*smooth((141-right*right-d*d)/63);
+      const gray=128+126*t*gain;
+      const start=prev<0?py:Math.min(prev,py),end=Math.max(prev,py);
+      for(let row=start;row<=end;row++){
+        const n=4*(row*L+col);
+        data[n]=gray;data[n+1]=gray;data[n+2]=gray;data[n+3]=alpha;
+      }
+      prev=py;
+    }
+  }
+  bedCtx.putImageData(bedPixels,0,0);
+  bedProjectionKey=key;
+}
+function drawBed(ctx,w,h,size,wave,style,opacity){
+  if(wave.floor==='flat'||opacity<=0)return;
+  projectBed(wave,style);
+  ctx.save();
+  // Neutral gray is transparent in overlay mode. Preserve the hue of
+  // crests and troughs and avoid painting an opaque rectangle at the edges.
+  ctx.globalCompositeOperation='overlay';
+  ctx.globalAlpha=opacity;
+  ctx.drawImage(bedLayer,(w-size)/2,(h-size)/2,size,size);
+  ctx.restore();
+}
 </script><script>const $=id=>document.getElementById(id);
 let spec={id:0,points:[]},wave,current=0,playing=false,busy=false,cancelled=false;
 const sizes={wide:[1280,720],tall:[720,1280],square:[960,960],classic:[1024,768],portrait:[768,1024]};
@@ -663,8 +744,13 @@ function syncShapeControl(){
   $('shape').value=custom?'':String(spec.id);
   $('shape-custom').hidden=!custom;
 }
+function syncBedControls(){
+  $('bedControls').hidden=wave.floor==='flat';
+  $('bedTransparency').disabled=busy||!$('showBed').checked;
+  $('bedPercent').textContent=$('bedTransparency').value+'%';
+}
 function setWave(nextWave){
-  wave=nextWave;$('floor').value=wave.floor;
+  wave=nextWave;syncBedControls();$('floor').value=wave.floor;
   startAura=makeStartAura(spec.id,wave.start);
   syncShapeControl();
 }
@@ -680,6 +766,7 @@ function render(n){
     g.save();g.translate(w/2,h/2);g.rotate(camera.yaw*Math.PI/180);
     g.drawImage(buffer,-size/2,-size/2,size,size);g.restore();
   }else drawSurface(g,w,h,size,wave.u,$('style').value,n===0?startAura:null);
+  if($('showBed').checked)drawBed(g,w,h,size,wave,$('style').value,1-Number($('bedTransparency').value)/100);
   $('angle').textContent='俯角 '+Math.round(90-camera.tilt)+'° · 方位 '+(Math.round(camera.yaw)%360)+'° · '+camera.zoom.toFixed(1)+'×';
   $('metric').textContent=names[spec.id]+'　·　'+floors[wave.floor]+'　·　'+(camera.tilt?'斜视投影，波高已放大。':'俯视图　·　'+w+' × '+h);
   g.fillStyle='#10292be8';g.fillRect(16,16,106,127);g.drawImage(thumbnail,21,21,96,96);g.fillStyle='#e5eee8';g.font='15px sans-serif';g.fillText('初始形状 ×5',25,136);
@@ -714,7 +801,7 @@ async function exportVideo(){
     },(i,n)=>notice('正在导出 MP4　'+Math.round((i+1)*100/n)+'%'));
     saveBlob(movie,'ripple-experiment.mp4');notice('MP4 已生成。');
   }catch(e){notice(e.name==='AbortError'?'已取消导出。':'导出失败：'+e.message);}
-  finally{controls.forEach(el=>el.disabled=false);busy=false;document.body.classList.remove('exporting');$('cancel').hidden=true;render(before);}
+  finally{controls.forEach(el=>el.disabled=false);busy=false;syncBedControls();document.body.classList.remove('exporting');$('cancel').hidden=true;render(before);}
 }
 function guard(fn){return (...args)=>{if(!busy)return fn(...args);};}
 for(const id of [0,TRIANGLE,SQUARE,HEART,2,3,4,URCHIN,HUMAN]){const name=names[id];
@@ -723,6 +810,7 @@ for(const id of [0,TRIANGLE,SQUARE,HEART,2,3,4,URCHIN,HUMAN]){const name=names[i
   option.value=String(id);option.textContent=name;
   $('shape').append(option);
 }
+$('showBed').onchange=$('bedTransparency').oninput=guard(()=>{syncBedControls();render(current);});
 $('floor').onchange=guard(()=>{stop();buildWave();render(0);});
 $('shape').onchange=guard(e=>{
   const value=e.target.value,id=Number(value);
@@ -783,7 +871,7 @@ $('far').onclick=guard(()=>{stop();render(Math.round(7.49/DT));});
 $('time').max=LAST;$('time').oninput=guard(e=>{stop();render(+e.target.value);});
 $('mp4').onclick=exportVideo;$('cancel').onclick=()=>cancelled=true;
 $('png').onclick=guard(()=>{const out=view;out.toBlob(b=>b&&saveBlob(b,'ripple-frame.png'));});
-$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:4,floor:wave.floor,camera,spec,style:$('style').value,aspect:$('aspect').value,step:current,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
+$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:4,showBed:$('showBed').checked,bedTransparency:Number($('bedTransparency').value),floor:wave.floor,camera,spec,style:$('style').value,aspect:$('aspect').value,step:current,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
 $('load').onclick=guard(()=>$('file').click());
 $('file').onchange=async e=>{
   try{
@@ -802,6 +890,8 @@ $('file').onchange=async e=>{
     const c=v.camera;
     if(c && (![c.yaw,c.tilt,c.zoom].every(Number.isFinite)||c.zoom<.7||c.zoom>4||c.tilt<0||c.tilt>86||c.yaw<0||c.yaw>=360))throw Error();
     Object.assign(camera,c?{yaw:c.yaw,tilt:c.tilt,zoom:c.zoom}:{yaw:0,tilt:0,zoom:1});
+    $('showBed').checked=typeof v.showBed==='boolean'?v.showBed:true;
+    $('bedTransparency').value=Number.isInteger(v.bedTransparency)&&v.bedTransparency>=0&&v.bedTransparency<=100?v.bedTransparency:45;
     stop();spec=next;setWave(loadedWave);
     $('aspect').value=twoPanels?'wide':v.aspect;$('style').value=twoPanels?'field':v.style;
     refreshLook();$('speed').value=v.speed==='0.25'?'.25':v.speed;render(v.step);

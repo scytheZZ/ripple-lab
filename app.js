@@ -24,7 +24,7 @@ const auraWeights=Array.from({length:15},(_,i)=>Math.exp(-.5*((i-7)/2.65)**2));
 const auraWeightSum=auraWeights.reduce((a,b)=>a+b,0);
 let startAura=null;
 function makeStartAura(id,u){
-  if(id!==HEART&&id!==HUMAN&&id!==URCHIN)return null;
+  if(id!==HEART&&id!==HUMAN&&id!==URCHIN&&id!==TRIANGLE&&id!==SQUARE)return null;
   const halo=new Float32Array(N*N), tmp=new Float32Array(N*N);
   let minX=N,minY=N,maxX=-1,maxY=-1;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(u[y*N+x]>.001){
@@ -78,8 +78,13 @@ function syncShapeControl(){
   $('shape').value=custom?'':String(spec.id);
   $('shape-custom').hidden=!custom;
 }
+function syncBedControls(){
+  $('bedControls').hidden=wave.floor==='flat';
+  $('bedTransparency').disabled=busy||!$('showBed').checked;
+  $('bedPercent').textContent=$('bedTransparency').value+'%';
+}
 function setWave(nextWave){
-  wave=nextWave;
+  wave=nextWave;syncBedControls();$('floor').value=wave.floor;
   startAura=makeStartAura(spec.id,wave.start);
   syncShapeControl();
 }
@@ -95,10 +100,11 @@ function render(n){
     g.save();g.translate(w/2,h/2);g.rotate(camera.yaw*Math.PI/180);
     g.drawImage(buffer,-size/2,-size/2,size,size);g.restore();
   }else drawSurface(g,w,h,size,wave.u,$('style').value,n===0?startAura:null);
+  if($('showBed').checked)drawBed(g,w,h,size,wave,$('style').value,1-Number($('bedTransparency').value)/100);
   $('angle').textContent='俯角 '+Math.round(90-camera.tilt)+'° · 方位 '+(Math.round(camera.yaw)%360)+'° · '+camera.zoom.toFixed(1)+'×';
-  $('metric').textContent=names[spec.id]+'　·　'+(camera.tilt?'斜视投影，波高已放大。':'俯视图　·　'+w+' × '+h);
+  $('metric').textContent=names[spec.id]+'　·　'+floors[wave.floor]+'　·　'+(camera.tilt?'斜视投影，波高已放大。':'俯视图　·　'+w+' × '+h);
   g.fillStyle='#10292be8';g.fillRect(16,16,106,127);g.drawImage(thumbnail,21,21,96,96);g.fillStyle='#e5eee8';g.font='15px sans-serif';g.fillText('初始形状 ×5',25,136);
-  g.font='18px sans-serif';const label=names[spec.id]+'　t* '+(n*DT).toFixed(2);
+  g.font='18px sans-serif';const label=names[spec.id]+' × '+floors[wave.floor]+'　t* '+(n*DT).toFixed(2);
   const tw=g.measureText(label).width;g.fillStyle='#10292be8';g.fillRect(w-tw-40,h-42,tw+24,31);g.fillStyle='#fff';g.fillText(label,w-tw-28,h-20);
 }
 function stop(){playing=false;$('play').textContent='播放';}
@@ -129,15 +135,17 @@ async function exportVideo(){
     },(i,n)=>notice('正在导出 MP4　'+Math.round((i+1)*100/n)+'%'));
     saveBlob(movie,'ripple-experiment.mp4');notice('MP4 已生成。');
   }catch(e){notice(e.name==='AbortError'?'已取消导出。':'导出失败：'+e.message);}
-  finally{controls.forEach(el=>el.disabled=false);busy=false;document.body.classList.remove('exporting');$('cancel').hidden=true;render(before);}
+  finally{controls.forEach(el=>el.disabled=false);busy=false;syncBedControls();document.body.classList.remove('exporting');$('cancel').hidden=true;render(before);}
 }
 function guard(fn){return (...args)=>{if(!busy)return fn(...args);};}
-for(const [id,name] of names.entries()){
+for(const id of [0,TRIANGLE,SQUARE,HEART,2,3,4,URCHIN,HUMAN]){const name=names[id];
   if(id===DRAWN)continue;
   const option=document.createElement('option');
   option.value=String(id);option.textContent=name;
   $('shape').append(option);
 }
+$('showBed').onchange=$('bedTransparency').oninput=guard(()=>{syncBedControls();render(current);});
+$('floor').onchange=guard(()=>{stop();buildWave();render(0);});
 $('shape').onchange=guard(e=>{
   const value=e.target.value,id=Number(value);
   if(!value||id===DRAWN||!Number.isInteger(id)||!Object.hasOwn(names,id)){syncShapeControl();return;}
@@ -197,23 +205,27 @@ $('far').onclick=guard(()=>{stop();render(Math.round(7.49/DT));});
 $('time').max=LAST;$('time').oninput=guard(e=>{stop();render(+e.target.value);});
 $('mp4').onclick=exportVideo;$('cancel').onclick=()=>cancelled=true;
 $('png').onclick=guard(()=>{const out=view;out.toBlob(b=>b&&saveBlob(b,'ripple-frame.png'));});
-$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:3,camera,spec,style:$('style').value,aspect:$('aspect').value,step:current,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
+$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:4,showBed:$('showBed').checked,bedTransparency:Number($('bedTransparency').value),floor:wave.floor,camera,spec,style:$('style').value,aspect:$('aspect').value,step:current,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
 $('load').onclick=guard(()=>$('file').click());
 $('file').onchange=async e=>{
   try{
     const file=e.target.files[0];if(!file)return;if(file.size>1500000)throw Error();
     const v=JSON.parse(await file.text()),twoPanels=v.version===1 && v.specs?.length===2;
-    if((!twoPanels && (![2,3].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed))throw Error();
+    if((!twoPanels && (![2,3,4].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed))throw Error();
     const selected=twoPanels?v.specs[1]:v.spec;
     if(!selected||!Number.isInteger(selected.id)||!Object.hasOwn(names,selected.id)
       ||!Array.isArray(selected.points)||selected.points.length>MAX_DRAW_POINTS
       ||!selected.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=DRAW_RADIUS)))throw Error();
     const retired=v.version<3 && selected.id===URCHIN;
     const next=retired?{id:0,points:[]}:selected;
-    const loadedWave=new Wave(next.id,next.points);
+    const floor=v.version===4?v.floor:'flat';
+    if(typeof floor!=='string'||!Object.hasOwn(floors,floor))throw Error();
+    const loadedWave=new Wave(next.id,next.points,floor);
     const c=v.camera;
     if(c && (![c.yaw,c.tilt,c.zoom].every(Number.isFinite)||c.zoom<.7||c.zoom>4||c.tilt<0||c.tilt>86||c.yaw<0||c.yaw>=360))throw Error();
     Object.assign(camera,c?{yaw:c.yaw,tilt:c.tilt,zoom:c.zoom}:{yaw:0,tilt:0,zoom:1});
+    $('showBed').checked=typeof v.showBed==='boolean'?v.showBed:true;
+    $('bedTransparency').value=Number.isInteger(v.bedTransparency)&&v.bedTransparency>=0&&v.bedTransparency<=100?v.bedTransparency:45;
     stop();spec=next;setWave(loadedWave);
     $('aspect').value=twoPanels?'wide':v.aspect;$('style').value=twoPanels?'field':v.style;
     refreshLook();$('speed').value=v.speed==='0.25'?'.25':v.speed;render(v.step);

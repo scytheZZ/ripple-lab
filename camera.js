@@ -296,3 +296,71 @@ function bindCamera(){
     e.preventDefault();
   };
 }
+
+// Static bed relief is independent of the wave solver. Cache both the lighting
+// and the camera projection, so playback needs only one additional blit.
+const bedLighting=new WeakMap();
+function shadeBed(bed){
+  if(bedLighting.has(bed))return bedLighting.get(bed);
+  const {h}=bed, tone=new Float32Array(h.length);
+  let lo=Infinity,hi=-Infinity;
+  for(const d of h){lo=Math.min(lo,d);hi=Math.max(hi,d);}
+  const span=Math.max(hi-lo,1e-6);
+  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
+    const k=j*N+i;
+    const gx=h[k+1]-h[k-1],gy=h[k+N]-h[k-N];
+    const light=Math.tanh((-.8*gx+.6*gy)/(DX*span));
+    tone[k]=Math.max(-1,Math.min(1,.79-1.74*(h[k]-lo)/span+.68*light));
+  }
+  bedLighting.set(bed,tone);
+  return tone;
+}
+const bedLayer=document.createElement('canvas');
+bedLayer.width=bedLayer.height=640;
+const bedCtx=bedLayer.getContext('2d'),bedPixels=bedCtx.createImageData(640,640);
+let bedProjectionKey='';
+function projectBed(wave,style){
+  const key=[wave.floor,camera.yaw,camera.tilt,style].join('/');
+  if(key===bedProjectionKey)return;
+  const [co,si,ct,st]=cameraBasis(),tone=shadeBed(wave.bed),h=wave.bed.h;
+  const L=bedLayer.width,scale=L/24,data=bedPixels.data;
+  const gain=style==='field' ? 1 : style==='water' ? .53 : .64;
+  data.fill(0);
+  // Sweep each column from far to near. The same camera basis projects
+  // the water, with negative height here for the submerged terrain.
+  for(let col=0;col<L;col++){
+    const right=(col+.5)/scale-12;
+    const bound=Math.sqrt(144-right*right);
+    let prev=-1;
+    for(let d=bound;d>=-bound;d-=1/scale){
+      const x=(co*right-si*d+12)/DX,y=(si*right+co*d+12)/DX;
+      const i=x|0,j=y|0,k=i+j*N,p=x-i,q=y-j;
+      const a=(1-p)*(1-q),b=p*(1-q),c=(1-p)*q,e=p*q;
+      const depth=a*h[k]+b*h[k+1]+c*h[k+N]+e*h[k+N+1];
+      const py=Math.floor(L/2-scale*(ct*d-st*(.22+.54*depth)));
+      if(py<0||py>=L){prev=-1;continue;}
+      const t=a*tone[k]+b*tone[k+1]+c*tone[k+N]+e*tone[k+N+1];
+      const alpha=255*smooth((141-right*right-d*d)/63);
+      const gray=128+126*t*gain;
+      const start=prev<0?py:Math.min(prev,py),end=Math.max(prev,py);
+      for(let row=start;row<=end;row++){
+        const n=4*(row*L+col);
+        data[n]=gray;data[n+1]=gray;data[n+2]=gray;data[n+3]=alpha;
+      }
+      prev=py;
+    }
+  }
+  bedCtx.putImageData(bedPixels,0,0);
+  bedProjectionKey=key;
+}
+function drawBed(ctx,w,h,size,wave,style,opacity){
+  if(wave.floor==='flat'||opacity<=0)return;
+  projectBed(wave,style);
+  ctx.save();
+  // Neutral gray is transparent in overlay mode. Preserve the hue of
+  // crests and troughs and avoid painting an opaque rectangle at the edges.
+  ctx.globalCompositeOperation='overlay';
+  ctx.globalAlpha=opacity;
+  ctx.drawImage(bedLayer,(w-size)/2,(h-size)/2,size,size);
+  ctx.restore();
+}
