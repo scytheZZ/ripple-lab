@@ -115,7 +115,7 @@ function initial(id,points=[]){
   return field;
 }
 // Dimensionless linear shallow-water model. Bed is static during each run.
-const floors={flat:'平底',square:'方形波纹底',triangle:'三角形波纹底',heart:'心形波纹底'};
+const floors={flat:'平底',square:'方形波纹底',triangle:'三角形波纹底',heart:'心形波纹底',custom:'手绘沟壑'};
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const bedCache=new Map();
 function travelGradient(){
@@ -143,9 +143,9 @@ function travelGradient(){
 }
 function terrain(key){
  if(bedCache.has(key))return bedCache.get(key);
- const h=new Float32Array(N*N).fill(1),tx=new Float32Array(N*N),ty=new Float32Array(N*N);
+ const h=key==='custom'?carve(channels):new Float32Array(N*N).fill(1),tx=new Float32Array(N*N),ty=new Float32Array(N*N);
  const travel=key==='heart'?travelGradient():null;
- if(key!=='flat')for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
+ if(key!=='flat'&&key!=='custom')for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
    const x=coord(i),y=coord(j),r=Math.hypot(x,y),k=j*N+i;
    let v;
    if(travel){

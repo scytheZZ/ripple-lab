@@ -79,6 +79,8 @@ function syncShapeControl(){
   $('shape-custom').hidden=!custom;
 }
 function syncBedControls(){
+  $('compareBed').hidden=!channels.length||!['flat','custom'].includes(wave.floor);
+  $('compareBed').textContent=wave.floor==='custom'?'对比平底':'回到沟壑';
   $('bedControls').hidden=wave.floor==='flat';
   $('bedTransparency').disabled=busy||!$('showBed').checked;
   $('bedPercent').textContent=$('bedTransparency').value+'%';
@@ -153,6 +155,127 @@ $('shape').onchange=guard(e=>{
 });
 $('draw').onclick=guard(openEditor);
 for(const id of ['style','aspect'])$(id).onchange=guard(()=>{refreshLook();render(current);});
+// Grid coordinates in the editor run downward. The solver's y axis runs up.
+let channels=[],draft=[],pen=null,stroke=null;
+const templateChannels=()=>[
+ [[.125,.18],[.18,.23],[.27,.29],[.32,.32]],
+ [[.72,.33],[.79,.28],[.86,.24],[.94,.18]],
+ [[.10,.84],[.18,.75],[.23,.71],[.30,.66]],
+ [[.73,.68],[.77,.75],[.84,.83],[.90,.88]]
+].map(points=>({width:1.8,depth:2.4,points:points.map(p=>p.map(v=>Math.round(v*(N-1))))}));
+function checkChannels(lines){
+ if(!Array.isArray(lines)||lines.length>160)throw Error();
+ let count=0,length=0;
+ for(const s of lines){
+  if(!s||!Number.isFinite(s.width)||s.width<.4||s.width>3||!Number.isFinite(s.depth)||s.depth<1.1||s.depth>2.5||!Array.isArray(s.points)||!s.points.length)throw Error();
+  let last;
+  for(const p of s.points){
+   if(++count>16000||!Array.isArray(p)||p.length!==2||!p.every(v=>Number.isInteger(v)&&v>=0&&v<N))throw Error();
+   if(last)length+=Math.hypot(p[0]-last[0],p[1]-last[1]);
+   if(length>36000)throw Error();
+   last=p;
+  }
+ }
+}
+// Width is the full width at half depth. Overlaps use the deeper channel.
+function carve(lines){
+ const h=new Float32Array(N*N).fill(1);
+ for(const {width,depth,points} of lines){
+  const radius=width/DX;
+  for(let b=0;b<points.length;b++){
+   const [x,y]=points[b],[u,v]=points[b?b-1:0],dx=u-x,dy=v-y;
+   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/radius));
+   for(let n=0;n<steps;n++){
+    const ax=x+dx*n/steps,ay=y+dy*n/steps,sx=dx/steps,sy=dy/steps;
+    const left=Math.max(0,Math.floor(Math.min(ax,ax+sx)-radius)),right=Math.min(N-1,Math.ceil(Math.max(ax,ax+sx)+radius));
+    const top=Math.max(0,Math.floor(Math.min(ay,ay+sy)-radius)),bottom=Math.min(N-1,Math.ceil(Math.max(ay,ay+sy)+radius));
+    for(let j=top;j<=bottom;j++)for(let i=left;i<=right;i++){
+     const t=Math.max(0,Math.min(1,((i-ax)*sx+(j-ay)*sy)/(sx*sx+sy*sy||1)));
+     const a=i-ax-t*sx,c=j-ay-t*sy,d2=a*a+c*c;
+     if(d2>=radius*radius)continue;
+     const k=(N-1-j)*N+i;
+     h[k]=Math.max(h[k],1+(depth-1)*smooth(1-Math.sqrt(d2)/radius));
+    }
+   }
+  }
+ }
+ return h;
+}
+function installChannels(lines){
+ channels=lines;bedCache.delete('custom');bedProjectionKey='';
+ $('customOption').disabled=!lines.length;
+}
+const board=$('groovePad'),dialog=$('grooveDialog');
+function brush(){
+ return {width:+$('grooveWidth').value,depth:+$('grooveDepth').value,points:[]};
+}
+function brushInfo(){
+ const s=brush();
+ $('widthOut').textContent=(100*s.width/24).toFixed(1)+'%';
+ $('depthOut').textContent=s.depth.toFixed(1)+'×';
+}
+function drawDraft(){
+ const ctx=board.getContext('2d'),L=board.width;
+ ctx.fillStyle='#102d30';ctx.fillRect(0,0,L,L);
+ ctx.save();ctx.scale(L/N,L/N);
+ ctx.strokeStyle='#9ddaca33';ctx.lineWidth=.7;ctx.setLineDash([3,5]);
+ ctx.beginPath();ctx.arc(N/2,N/2,10/DX,0,Math.PI*2);ctx.stroke();
+ ctx.setLineDash([]);ctx.lineCap='round';ctx.lineJoin='round';
+ for(const s of draft){
+  if(!s.points.length)continue;
+  ctx.beginPath();const [x,y]=s.points[0];ctx.moveTo(x+.5,y+.5);
+  for(const [a,b] of s.points)ctx.lineTo(a+.5,b+.5);
+  if(s.points.length===1)ctx.lineTo(x+.51,y+.51);
+  for(const f of [1.75,1.35,1,.6]){
+   ctx.strokeStyle='rgba(93,180,188,'+(.06+.26*(s.depth-1)/1.5)+')';
+   ctx.lineWidth=f*s.width/DX;ctx.stroke();
+  }
+  ctx.lineWidth=1.8;ctx.strokeStyle='#ff796f';ctx.stroke();
+ }
+ ctx.beginPath();ctx.arc(N/2,N/2,6,0,Math.PI*2);ctx.fillStyle='#8af4bf';ctx.fill();
+ ctx.restore();
+ $('grooveUndo').disabled=$('grooveClear').disabled=$('grooveApply').disabled=!draft.length;
+ $('strokeCount').textContent=draft.length+' 笔';
+}
+function openGrooves(){
+ stop();draft=channels.slice();pen=null;stroke=null;brushInfo();drawDraft();dialog.showModal();
+}
+function addPoint(e){
+ const r=board.getBoundingClientRect(),toGrid=t=>Math.max(0,Math.min(N-1,Math.floor(t*N)));
+ const p=[toGrid((e.clientX-r.left)/r.width),toGrid((e.clientY-r.top)/r.height)];
+ const q=stroke.points.at(-1);
+ if(!q||q[0]!==p[0]||q[1]!==p[1])stroke.points.push(p);
+ try{checkChannels(draft)}catch{stroke.points.pop();if(!stroke.points.length)draft.pop();pen=null;stroke=null;drawDraft();$('strokeCount').textContent='笔迹已达上限';return;}
+ drawDraft();
+}
+board.onpointerdown=e=>{
+ if(pen!==null||e.button!==0||draft.length>=160)return;
+ e.preventDefault();pen=e.pointerId;board.setPointerCapture(pen);
+ stroke=brush();draft.push(stroke);addPoint(e);
+};
+board.onpointermove=e=>{if(e.pointerId===pen)addPoint(e)};
+board.onpointerup=e=>{if(e.pointerId===pen){addPoint(e);pen=null;stroke=null}};
+board.onpointercancel=board.onlostpointercapture=e=>{if(e.pointerId===pen){pen=null;stroke=null}};
+$('grooveWidth').oninput=$('grooveDepth').oninput=brushInfo;
+$('grooveUndo').onclick=()=>{if(pen===null){draft.pop();drawDraft()}};
+$('grooveClear').onclick=()=>{if(pen===null){draft=[];drawDraft()}};
+$('grooveSample').onclick=()=>{if(pen===null){draft=templateChannels();drawDraft()}};
+$('grooveCancel').onclick=()=>dialog.close();
+$('grooveApply').onclick=()=>{
+ if(!draft.length||pen!==null)return;
+ installChannels(draft.slice());dialog.close();
+ $('floor').value='custom';$('showBed').checked=true;
+ if(+$('bedTransparency').value===100)$('bedTransparency').value=45;
+ Object.assign(camera,{yaw:0,tilt:0,zoom:1});
+ buildWave();render(0);play();
+};
+$('grooveOpen').onclick=guard(openGrooves);
+$('compareBed').onclick=guard(()=>{
+ stop();const step=current;
+ $('floor').value=wave.floor==='custom'?'flat':'custom';
+ buildWave();render(step);
+});
+
 buildWave();
 const pad=$('pad');
 let points=[],activePointer=null,ready=false,tooManyPoints=false;
@@ -205,24 +328,30 @@ $('far').onclick=guard(()=>{stop();render(Math.round(7.49/DT));});
 $('time').max=LAST;$('time').oninput=guard(e=>{stop();render(+e.target.value);});
 $('mp4').onclick=exportVideo;$('cancel').onclick=()=>cancelled=true;
 $('png').onclick=guard(()=>{const out=view;out.toBlob(b=>b&&saveBlob(b,'ripple-frame.png'));});
-$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:4,showBed:$('showBed').checked,bedTransparency:Number($('bedTransparency').value),floor:wave.floor,camera,spec,style:$('style').value,aspect:$('aspect').value,step:current,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
+$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:5,channels,showBed:$('showBed').checked,bedTransparency:Number($('bedTransparency').value),floor:wave.floor,camera,spec,style:$('style').value,aspect:$('aspect').value,step:current,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
 $('load').onclick=guard(()=>$('file').click());
 $('file').onchange=async e=>{
   try{
     const file=e.target.files[0];if(!file)return;if(file.size>1500000)throw Error();
     const v=JSON.parse(await file.text()),twoPanels=v.version===1 && v.specs?.length===2;
-    if((!twoPanels && (![2,3,4].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed))throw Error();
+    if((!twoPanels && (![2,3,4,5].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed))throw Error();
     const selected=twoPanels?v.specs[1]:v.spec;
     if(!selected||!Number.isInteger(selected.id)||!Object.hasOwn(names,selected.id)
       ||!Array.isArray(selected.points)||selected.points.length>MAX_DRAW_POINTS
       ||!selected.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=DRAW_RADIUS)))throw Error();
     const retired=v.version<3 && selected.id===URCHIN;
     const next=retired?{id:0,points:[]}:selected;
-    const floor=v.version===4?v.floor:'flat';
+    const floor=v.version>=4?v.floor:'flat';
     if(typeof floor!=='string'||!Object.hasOwn(floors,floor))throw Error();
-    const loadedWave=new Wave(next.id,next.points,floor);
+    const lines=v.version===5?v.channels:[];
+    checkChannels(lines);
+    if(floor==='custom'&&!lines.length)throw Error();
     const c=v.camera;
     if(c && (![c.yaw,c.tilt,c.zoom].every(Number.isFinite)||c.zoom<.7||c.zoom>4||c.tilt<0||c.tilt>86||c.yaw<0||c.yaw>=360))throw Error();
+    const oldChannels=channels;
+    let loadedWave;
+    try{installChannels(lines);loadedWave=new Wave(next.id,next.points,floor);}
+    catch(err){installChannels(oldChannels);throw err;}
     Object.assign(camera,c?{yaw:c.yaw,tilt:c.tilt,zoom:c.zoom}:{yaw:0,tilt:0,zoom:1});
     $('showBed').checked=typeof v.showBed==='boolean'?v.showBed:true;
     $('bedTransparency').value=Number.isInteger(v.bedTransparency)&&v.bedTransparency>=0&&v.bedTransparency<=100?v.bedTransparency:45;
@@ -236,6 +365,6 @@ $('file').onchange=async e=>{
 $('present').onclick=guard(async()=>{document.body.classList.add('present');try{await document.documentElement.requestFullscreen();}catch{}});
 $('leave').onclick=()=>{document.body.classList.remove('present');if(document.fullscreenElement)document.exitFullscreen();};
 document.onfullscreenchange=()=>{if(!document.fullscreenElement)document.body.classList.remove('present');};
-document.onkeydown=e=>{if(busy||$('editor').open)return;if(e.code==='Space' && !['BUTTON','INPUT','SELECT','SUMMARY'].includes(e.target.tagName)){e.preventDefault();play();}if(e.key==='Escape')document.body.classList.remove('present');};
+document.onkeydown=e=>{if(busy||$('editor').open||dialog.open)return;if(e.code==='Space' && !['BUTTON','INPUT','SELECT','SUMMARY'].includes(e.target.tagName)){e.preventDefault();play();}if(e.key==='Escape')document.body.classList.remove('present');};
 bindCamera();
 render(0);
