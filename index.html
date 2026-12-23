@@ -19,16 +19,42 @@
 .bedbar:has(input:disabled) .fade-control{opacity:.6}
 .bedbar small{margin-left:auto;color:#58756b;font-size:13px}
 @media(max-width:560px){.bedbar{padding:8px;gap:8px 12px;font-size:13px}.bedbar small{display:none}.bedbar label{gap:5px}}
+
+#grooveOpen{color:#12634e;background:#e4f4eb;border-color:#b2d8c9}
+#grooveDialog{width:min(96vw,860px);padding:clamp(12px,2vw,24px);max-height:94dvh}
+.grooveLayout{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:20px;align-items:center}
+#groovePad{display:block;width:100%;max-width:65vh;aspect-ratio:1;margin:auto;touch-action:none;cursor:crosshair;border-radius:12px}
+.grooveTools{display:grid;gap:13px;font-size:14px}
+.grooveTools p{margin:0;color:#597369}
+.grooveTools label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
+.grooveTools input{grid-column:1/-1;width:100%;margin:0}
+.grooveTools output{font-weight:650;color:#136548}
+.grooveTools .row{gap:6px}
+.grooveTools button{padding:7px 10px}
+#strokeCount{margin-left:auto;font-size:13px;color:#55736a}
+#compareBed[hidden]{display:none}
+@media(max-width:680px){.grooveLayout{grid-template-columns:1fr;gap:12px}#groovePad{max-width:44vh}.grooveTools{gap:8px}.grooveTools h2{font-size:17px}.grooveTools p{font-size:12px}.grooveTools label{grid-template-columns:6em 1fr 4em}.grooveTools input{grid-area:1/2}.grooveTools output{text-align:right}}
 </style>
 <main><header><div class="intro"><span class="logo" aria-hidden="true"></span><div><h1>波纹实验室</h1><p>换个形状落水，看看波纹会变成什么样。</p></div></div><div class="actions"><button id="present">全屏演示</button><button id="png">保存 PNG</button><button class="primary" id="mp4">导出 MP4</button></div></header>
-<section class="experiments"><article class="panel"><div class="panelhead"><div class="shape-group"><label>初始形状 <select id="shape"><option value="" disabled hidden>选择预设</option></select></label><span id="shape-custom" class="shape-custom" role="status" hidden>当前：手绘</span><button id="draw" aria-haspopup="dialog" aria-controls="editor">手绘</button></div><div class="shape-group"><label>池底 <select id="floor"><option value="flat">平底</option><option value="square">方形波纹底</option><option value="triangle">三角形波纹底</option><option value="heart">心形波纹底</option></select></label></div><label>视觉风格 <select id="style"><option value="field">青绿位移图</option><option value="water">水面侧光</option><option value="ink">黑白墨纹</option><option value="thermal">冷暖色谱</option></select></label><label>画幅 <select id="aspect"><option value="wide">16:9 横屏</option><option value="tall">9:16 竖屏</option><option value="square">1:1 方形</option><option value="classic">4:3 横屏</option><option value="portrait">3:4 竖屏</option></select></label></div><div class="bedbar" id="bedControls" hidden>
+<section class="experiments"><article class="panel"><div class="panelhead"><div class="shape-group"><label>初始形状 <select id="shape"><option value="" disabled hidden>选择预设</option></select></label><span id="shape-custom" class="shape-custom" role="status" hidden>当前：手绘</span><button id="draw" aria-haspopup="dialog" aria-controls="editor">手绘</button></div><div class="shape-group"><label>池底 <select id="floor"><option value="flat">平底</option><option value="square">方形波纹底</option><option value="triangle">三角形波纹底</option><option value="heart">心形波纹底</option><option value="custom" id="customOption" disabled>手绘沟壑</option></select></label><button id="grooveOpen" aria-haspopup="dialog" aria-controls="grooveDialog">画沟壑</button></div><label>视觉风格 <select id="style"><option value="field">青绿位移图</option><option value="water">水面侧光</option><option value="ink">黑白墨纹</option><option value="thermal">冷暖色谱</option></select></label><label>画幅 <select id="aspect"><option value="wide">16:9 横屏</option><option value="tall">9:16 竖屏</option><option value="square">1:1 方形</option><option value="classic">4:3 横屏</option><option value="portrait">3:4 竖屏</option></select></label></div><div class="bedbar" id="bedControls" hidden>
 <label><input id="showBed" type="checkbox" checked>显示池底</label>
 <label class="fade-control">透明度 <input id="bedTransparency" type="range" min="0" max="100" value="45" aria-label="池底透明度"><output id="bedPercent" for="bedTransparency">45%</output></label>
 <small>浅区偏亮 · 深槽偏暗</small></div><div class="stage"><canvas id="view" class="view" tabindex="0" aria-label="水波模拟画框，拖拽或按方向键调整镜头，双击或按 0 回到俯视，空格播放暂停"></canvas></div><div class="camerabar"><span class="hints"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/></svg>拖动旋转与俯仰 · 滚轮或双指缩放</span><div class="angles"><output id="angle"></output><button id="oblique">低角度</button><button id="overhead">回到俯视</button></div></div><output id="metric" class="metrics"></output></article></section><button id="leave">退出演示</button>
-<section class="card"><div class="timeline"><button class="primary" id="play">播放</button><button id="replay">重播</button><button id="near">看近处</button><button id="far">看远处</button><select aria-label="播放速度" id="speed"><option value=".25">¼ 倍速</option><option value=".5">½ 倍速</option><option value="1" selected>1 倍速</option><option value="2">2 倍速</option></select><input aria-label="无量纲时间" type="range" id="time" min="0" value="0"><output id="clock"></output></div>
+<section class="card"><div class="timeline"><button class="primary" id="play">播放</button><button id="replay">重播</button><button id="compareBed" hidden>对比平底</button><button id="near">看近处</button><button id="far">看远处</button><select aria-label="播放速度" id="speed"><option value=".25">¼ 倍速</option><option value=".5">½ 倍速</option><option value="1" selected>1 倍速</option><option value="2">2 倍速</option></select><input aria-label="无量纲时间" type="range" id="time" min="0" value="0"><output id="clock"></output></div>
 <div class="tools"><div class="legend" id="legend"></div></div></section>
 <div id="status" class="readout" role="status"></div><button hidden id="cancel">取消导出</button>
-<details class="card"><summary>实验配置与模型说明</summary><p>异形池底的明暗由实际计算水深和坡度生成，斜视时池底起伏按示意比例显示。透明度越高，池底越淡。显示设置只改变画面，也会应用于导出的图片和视频。建议先选圆形，切换池底后点击「看远处」。计算采用 420 × 420 网格，零初速度。平底沿用原版恒定波速，异形底用线性浅水方程 ηₜₜ = ∇·(h∇η) 实时演化。方形和三角形用放射状深槽，心形用目标走时梯度估算相对水深。不同石头的结果会有差异。这里未计入色散、表面张力与真实入水冲击。边缘设有吸收层。时间 t* 和空间坐标均无量纲。</p><p>横拖旋转，竖拖改变俯角，双击画面或按 0 回到正俯视。镜头只改变观察方向，不改变波纹。斜视时以正交投影显示同一水面的起伏，波高为便于观察适当放大，圆形在斜视下也会显得扁。要判断波纹是否变圆，请切回俯视。</p><p>手绘轮廓会自动闭合，并按轮廓在每个网格单元内的覆盖比例生成初始隆起。部分初始形状的柔光轮廓仅供辨认，不参与计算。</p><p class="minor">模型来源 · K. M. Senados, Physics Education 61, 055049 (2026)，论文及配套教学 notebook。默认从正俯视展示圆形初始扰动。人形表示双臂展开、双腿分开、正面平拍时，水面同时受到的一片近似人形扰动；没有计算真实入水接触、体积、姿态变化或飞溅。</p><button id="save">保存实验配置</button> <button id="load">载入配置</button><input id="file" type="file" accept=".json" hidden></details></main>
+<details class="card"><summary>实验配置与模型说明</summary><p>点击「画沟壑」从平底开槽，红线标注中心线，槽宽为半深全宽。点击「对比平底」可暂停并切换到同一时刻的平底计算结果。虚线圈外波纹会逐渐衰减。异形池底的明暗由实际计算水深和坡度生成，斜视时池底起伏按示意比例显示。透明度越高，池底越淡。显示设置只改变画面，也会应用于导出的图片和视频。建议先选圆形，切换池底后点击「看远处」。计算采用 420 × 420 网格，零初速度。平底沿用原版恒定波速，异形底用线性浅水方程 ηₜₜ = ∇·(h∇η) 实时演化。方形和三角形用放射状深槽，心形用目标走时梯度估算相对水深。不同石头的结果会有差异。这里未计入色散、表面张力与真实入水冲击。边缘设有吸收层。时间 t* 和空间坐标均无量纲。</p><p>横拖旋转，竖拖改变俯角，双击画面或按 0 回到正俯视。镜头只改变观察方向，不改变波纹。斜视时以正交投影显示同一水面的起伏，波高为便于观察适当放大，圆形在斜视下也会显得扁。要判断波纹是否变圆，请切回俯视。</p><p>手绘轮廓会自动闭合，并按轮廓在每个网格单元内的覆盖比例生成初始隆起。部分初始形状的柔光轮廓仅供辨认，不参与计算。</p><p class="minor">模型来源 · K. M. Senados, Physics Education 61, 055049 (2026)，论文及配套教学 notebook。默认从正俯视展示圆形初始扰动。人形表示双臂展开、双腿分开、正面平拍时，水面同时受到的一片近似人形扰动；没有计算真实入水接触、体积、姿态变化或飞溅。</p><button id="save">保存实验配置</button> <button id="load">载入配置</button><input id="file" type="file" accept=".json" hidden></details></main>
+<dialog id="grooveDialog" aria-labelledby="grooveTitle">
+<div class="grooveLayout"><canvas id="groovePad" width="840" height="840" aria-label="俯视池底，拖动画出沟槽"></canvas>
+<div class="grooveTools"><h2 id="grooveTitle">画沟壑</h2>
+<p>绿点是波源中心。沿任意方向拖画，松手即可另起一笔。虚线圈内最容易看清波纹。</p>
+<div class="row"><button id="grooveSample">四道沟示例</button><span id="strokeCount" role="status"></span></div>
+<label>槽宽 / 池宽 <output id="widthOut" for="grooveWidth"></output><input id="grooveWidth" type="range" min="0.4" max="3" step="0.1" value="1.8"></label>
+<label>槽内水深 <output id="depthOut" for="grooveDepth"></output><input id="grooveDepth" type="range" min="1.1" max="2.5" step="0.1" value="2.4"></label>
+<p>设置用于下一笔。水深以平底为 1 倍，交叉处取较深值。</p>
+<div class="row"><button id="grooveUndo">撤销一笔</button><button id="grooveClear">清空</button></div>
+<div class="row"><button id="grooveCancel">取消</button><button class="primary" id="grooveApply">应用并播放</button></div>
+</div></div></dialog>
 <dialog id="editor"><h2>手绘初始扰动</h2><p id="hint">在中央画一个轮廓，松手后自动闭合。</p><canvas id="pad" width="360" height="360" aria-label="手绘画布"></canvas><div class="actions"><button id="close">取消</button><button id="clear">重画</button><button id="apply" class="primary" disabled>应用到实验</button></div></dialog>
 <script>// Senados (2026), Phys. Educ. 61 055049. Coordinates increase upward.
 const N=420, DX=24/(N-1), DT=.3*DX, LAST=Math.round(10/DT);
@@ -147,7 +173,7 @@ function initial(id,points=[]){
   return field;
 }
 // Dimensionless linear shallow-water model. Bed is static during each run.
-const floors={flat:'平底',square:'方形波纹底',triangle:'三角形波纹底',heart:'心形波纹底'};
+const floors={flat:'平底',square:'方形波纹底',triangle:'三角形波纹底',heart:'心形波纹底',custom:'手绘沟壑'};
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 const bedCache=new Map();
 function travelGradient(){
@@ -175,9 +201,9 @@ function travelGradient(){
 }
 function terrain(key){
  if(bedCache.has(key))return bedCache.get(key);
- const h=new Float32Array(N*N).fill(1),tx=new Float32Array(N*N),ty=new Float32Array(N*N);
+ const h=key==='custom'?carve(channels):new Float32Array(N*N).fill(1),tx=new Float32Array(N*N),ty=new Float32Array(N*N);
  const travel=key==='heart'?travelGradient():null;
- if(key!=='flat')for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
+ if(key!=='flat'&&key!=='custom')for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){
    const x=coord(i),y=coord(j),r=Math.hypot(x,y),k=j*N+i;
    let v;
    if(travel){
@@ -745,6 +771,8 @@ function syncShapeControl(){
   $('shape-custom').hidden=!custom;
 }
 function syncBedControls(){
+  $('compareBed').hidden=!channels.length||!['flat','custom'].includes(wave.floor);
+  $('compareBed').textContent=wave.floor==='custom'?'对比平底':'回到沟壑';
   $('bedControls').hidden=wave.floor==='flat';
   $('bedTransparency').disabled=busy||!$('showBed').checked;
   $('bedPercent').textContent=$('bedTransparency').value+'%';
@@ -819,6 +847,127 @@ $('shape').onchange=guard(e=>{
 });
 $('draw').onclick=guard(openEditor);
 for(const id of ['style','aspect'])$(id).onchange=guard(()=>{refreshLook();render(current);});
+// Grid coordinates in the editor run downward. The solver's y axis runs up.
+let channels=[],draft=[],pen=null,stroke=null;
+const templateChannels=()=>[
+ [[.125,.18],[.18,.23],[.27,.29],[.32,.32]],
+ [[.72,.33],[.79,.28],[.86,.24],[.94,.18]],
+ [[.10,.84],[.18,.75],[.23,.71],[.30,.66]],
+ [[.73,.68],[.77,.75],[.84,.83],[.90,.88]]
+].map(points=>({width:1.8,depth:2.4,points:points.map(p=>p.map(v=>Math.round(v*(N-1))))}));
+function checkChannels(lines){
+ if(!Array.isArray(lines)||lines.length>160)throw Error();
+ let count=0,length=0;
+ for(const s of lines){
+  if(!s||!Number.isFinite(s.width)||s.width<.4||s.width>3||!Number.isFinite(s.depth)||s.depth<1.1||s.depth>2.5||!Array.isArray(s.points)||!s.points.length)throw Error();
+  let last;
+  for(const p of s.points){
+   if(++count>16000||!Array.isArray(p)||p.length!==2||!p.every(v=>Number.isInteger(v)&&v>=0&&v<N))throw Error();
+   if(last)length+=Math.hypot(p[0]-last[0],p[1]-last[1]);
+   if(length>36000)throw Error();
+   last=p;
+  }
+ }
+}
+// Width is the full width at half depth. Overlaps use the deeper channel.
+function carve(lines){
+ const h=new Float32Array(N*N).fill(1);
+ for(const {width,depth,points} of lines){
+  const radius=width/DX;
+  for(let b=0;b<points.length;b++){
+   const [x,y]=points[b],[u,v]=points[b?b-1:0],dx=u-x,dy=v-y;
+   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/radius));
+   for(let n=0;n<steps;n++){
+    const ax=x+dx*n/steps,ay=y+dy*n/steps,sx=dx/steps,sy=dy/steps;
+    const left=Math.max(0,Math.floor(Math.min(ax,ax+sx)-radius)),right=Math.min(N-1,Math.ceil(Math.max(ax,ax+sx)+radius));
+    const top=Math.max(0,Math.floor(Math.min(ay,ay+sy)-radius)),bottom=Math.min(N-1,Math.ceil(Math.max(ay,ay+sy)+radius));
+    for(let j=top;j<=bottom;j++)for(let i=left;i<=right;i++){
+     const t=Math.max(0,Math.min(1,((i-ax)*sx+(j-ay)*sy)/(sx*sx+sy*sy||1)));
+     const a=i-ax-t*sx,c=j-ay-t*sy,d2=a*a+c*c;
+     if(d2>=radius*radius)continue;
+     const k=(N-1-j)*N+i;
+     h[k]=Math.max(h[k],1+(depth-1)*smooth(1-Math.sqrt(d2)/radius));
+    }
+   }
+  }
+ }
+ return h;
+}
+function installChannels(lines){
+ channels=lines;bedCache.delete('custom');bedProjectionKey='';
+ $('customOption').disabled=!lines.length;
+}
+const board=$('groovePad'),dialog=$('grooveDialog');
+function brush(){
+ return {width:+$('grooveWidth').value,depth:+$('grooveDepth').value,points:[]};
+}
+function brushInfo(){
+ const s=brush();
+ $('widthOut').textContent=(100*s.width/24).toFixed(1)+'%';
+ $('depthOut').textContent=s.depth.toFixed(1)+'×';
+}
+function drawDraft(){
+ const ctx=board.getContext('2d'),L=board.width;
+ ctx.fillStyle='#102d30';ctx.fillRect(0,0,L,L);
+ ctx.save();ctx.scale(L/N,L/N);
+ ctx.strokeStyle='#9ddaca33';ctx.lineWidth=.7;ctx.setLineDash([3,5]);
+ ctx.beginPath();ctx.arc(N/2,N/2,10/DX,0,Math.PI*2);ctx.stroke();
+ ctx.setLineDash([]);ctx.lineCap='round';ctx.lineJoin='round';
+ for(const s of draft){
+  if(!s.points.length)continue;
+  ctx.beginPath();const [x,y]=s.points[0];ctx.moveTo(x+.5,y+.5);
+  for(const [a,b] of s.points)ctx.lineTo(a+.5,b+.5);
+  if(s.points.length===1)ctx.lineTo(x+.51,y+.51);
+  for(const f of [1.75,1.35,1,.6]){
+   ctx.strokeStyle='rgba(93,180,188,'+(.06+.26*(s.depth-1)/1.5)+')';
+   ctx.lineWidth=f*s.width/DX;ctx.stroke();
+  }
+  ctx.lineWidth=1.8;ctx.strokeStyle='#ff796f';ctx.stroke();
+ }
+ ctx.beginPath();ctx.arc(N/2,N/2,6,0,Math.PI*2);ctx.fillStyle='#8af4bf';ctx.fill();
+ ctx.restore();
+ $('grooveUndo').disabled=$('grooveClear').disabled=$('grooveApply').disabled=!draft.length;
+ $('strokeCount').textContent=draft.length+' 笔';
+}
+function openGrooves(){
+ stop();draft=channels.slice();pen=null;stroke=null;brushInfo();drawDraft();dialog.showModal();
+}
+function addPoint(e){
+ const r=board.getBoundingClientRect(),toGrid=t=>Math.max(0,Math.min(N-1,Math.floor(t*N)));
+ const p=[toGrid((e.clientX-r.left)/r.width),toGrid((e.clientY-r.top)/r.height)];
+ const q=stroke.points.at(-1);
+ if(!q||q[0]!==p[0]||q[1]!==p[1])stroke.points.push(p);
+ try{checkChannels(draft)}catch{stroke.points.pop();if(!stroke.points.length)draft.pop();pen=null;stroke=null;drawDraft();$('strokeCount').textContent='笔迹已达上限';return;}
+ drawDraft();
+}
+board.onpointerdown=e=>{
+ if(pen!==null||e.button!==0||draft.length>=160)return;
+ e.preventDefault();pen=e.pointerId;board.setPointerCapture(pen);
+ stroke=brush();draft.push(stroke);addPoint(e);
+};
+board.onpointermove=e=>{if(e.pointerId===pen)addPoint(e)};
+board.onpointerup=e=>{if(e.pointerId===pen){addPoint(e);pen=null;stroke=null}};
+board.onpointercancel=board.onlostpointercapture=e=>{if(e.pointerId===pen){pen=null;stroke=null}};
+$('grooveWidth').oninput=$('grooveDepth').oninput=brushInfo;
+$('grooveUndo').onclick=()=>{if(pen===null){draft.pop();drawDraft()}};
+$('grooveClear').onclick=()=>{if(pen===null){draft=[];drawDraft()}};
+$('grooveSample').onclick=()=>{if(pen===null){draft=templateChannels();drawDraft()}};
+$('grooveCancel').onclick=()=>dialog.close();
+$('grooveApply').onclick=()=>{
+ if(!draft.length||pen!==null)return;
+ installChannels(draft.slice());dialog.close();
+ $('floor').value='custom';$('showBed').checked=true;
+ if(+$('bedTransparency').value===100)$('bedTransparency').value=45;
+ Object.assign(camera,{yaw:0,tilt:0,zoom:1});
+ buildWave();render(0);play();
+};
+$('grooveOpen').onclick=guard(openGrooves);
+$('compareBed').onclick=guard(()=>{
+ stop();const step=current;
+ $('floor').value=wave.floor==='custom'?'flat':'custom';
+ buildWave();render(step);
+});
+
 buildWave();
 const pad=$('pad');
 let points=[],activePointer=null,ready=false,tooManyPoints=false;
@@ -871,24 +1020,30 @@ $('far').onclick=guard(()=>{stop();render(Math.round(7.49/DT));});
 $('time').max=LAST;$('time').oninput=guard(e=>{stop();render(+e.target.value);});
 $('mp4').onclick=exportVideo;$('cancel').onclick=()=>cancelled=true;
 $('png').onclick=guard(()=>{const out=view;out.toBlob(b=>b&&saveBlob(b,'ripple-frame.png'));});
-$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:4,showBed:$('showBed').checked,bedTransparency:Number($('bedTransparency').value),floor:wave.floor,camera,spec,style:$('style').value,aspect:$('aspect').value,step:current,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
+$('save').onclick=guard(()=>saveBlob(new Blob([JSON.stringify({version:5,channels,showBed:$('showBed').checked,bedTransparency:Number($('bedTransparency').value),floor:wave.floor,camera,spec,style:$('style').value,aspect:$('aspect').value,step:current,speed:$('speed').value})],{type:'application/json'}),'ripple-config.json'));
 $('load').onclick=guard(()=>$('file').click());
 $('file').onchange=async e=>{
   try{
     const file=e.target.files[0];if(!file)return;if(file.size>1500000)throw Error();
     const v=JSON.parse(await file.text()),twoPanels=v.version===1 && v.specs?.length===2;
-    if((!twoPanels && (![2,3,4].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed))throw Error();
+    if((!twoPanels && (![2,3,4,5].includes(v.version) || !Object.hasOwn(sizes,v.aspect) || !Object.hasOwn(palettes,v.style)))||!Number.isInteger(v.step)||v.step<0||v.step>LAST||!['0.25','.25','.5','1','2'].includes(v.speed))throw Error();
     const selected=twoPanels?v.specs[1]:v.spec;
     if(!selected||!Number.isInteger(selected.id)||!Object.hasOwn(names,selected.id)
       ||!Array.isArray(selected.points)||selected.points.length>MAX_DRAW_POINTS
       ||!selected.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=DRAW_RADIUS)))throw Error();
     const retired=v.version<3 && selected.id===URCHIN;
     const next=retired?{id:0,points:[]}:selected;
-    const floor=v.version===4?v.floor:'flat';
+    const floor=v.version>=4?v.floor:'flat';
     if(typeof floor!=='string'||!Object.hasOwn(floors,floor))throw Error();
-    const loadedWave=new Wave(next.id,next.points,floor);
+    const lines=v.version===5?v.channels:[];
+    checkChannels(lines);
+    if(floor==='custom'&&!lines.length)throw Error();
     const c=v.camera;
     if(c && (![c.yaw,c.tilt,c.zoom].every(Number.isFinite)||c.zoom<.7||c.zoom>4||c.tilt<0||c.tilt>86||c.yaw<0||c.yaw>=360))throw Error();
+    const oldChannels=channels;
+    let loadedWave;
+    try{installChannels(lines);loadedWave=new Wave(next.id,next.points,floor);}
+    catch(err){installChannels(oldChannels);throw err;}
     Object.assign(camera,c?{yaw:c.yaw,tilt:c.tilt,zoom:c.zoom}:{yaw:0,tilt:0,zoom:1});
     $('showBed').checked=typeof v.showBed==='boolean'?v.showBed:true;
     $('bedTransparency').value=Number.isInteger(v.bedTransparency)&&v.bedTransparency>=0&&v.bedTransparency<=100?v.bedTransparency:45;
@@ -902,7 +1057,7 @@ $('file').onchange=async e=>{
 $('present').onclick=guard(async()=>{document.body.classList.add('present');try{await document.documentElement.requestFullscreen();}catch{}});
 $('leave').onclick=()=>{document.body.classList.remove('present');if(document.fullscreenElement)document.exitFullscreen();};
 document.onfullscreenchange=()=>{if(!document.fullscreenElement)document.body.classList.remove('present');};
-document.onkeydown=e=>{if(busy||$('editor').open)return;if(e.code==='Space' && !['BUTTON','INPUT','SELECT','SUMMARY'].includes(e.target.tagName)){e.preventDefault();play();}if(e.key==='Escape')document.body.classList.remove('present');};
+document.onkeydown=e=>{if(busy||$('editor').open||dialog.open)return;if(e.code==='Space' && !['BUTTON','INPUT','SELECT','SUMMARY'].includes(e.target.tagName)){e.preventDefault();play();}if(e.key==='Escape')document.body.classList.remove('present');};
 bindCamera();
 render(0);
 </script></html>
